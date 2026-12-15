@@ -44,9 +44,8 @@ fixed reference: the Java codec must reproduce them exactly.
 GitHub Actions builds and tests the binding against openHAB 5.2.5 and 5.3.0.M6 and keeps the
 5.2.5 jar as artifact `mhi-wfrac-binding`.
 
-**Testing a running openHAB without units:** mqtt4mhi's
-`openhab-binding-mhi-wfrac/tools/fake_unit_server.py` serves its simulated unit over HTTP
-(needs a checkout of mqtt4mhi). Several units: one process each on its own loopback address
+**Testing a running openHAB without units:** mqtt4mhi's `tools/fake_unit_server.py` serves
+its simulated unit over HTTP (needs a checkout of mqtt4mhi). Several units: one process each on its own loopback address
 (`--bind 127.0.0.2 --mac AABBCCFFFFFF`, …), and the bridge's mDNS switched off and its
 *Subnets* set to these addresses (the simulator does not announce itself).
 
