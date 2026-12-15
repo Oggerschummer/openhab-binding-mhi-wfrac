@@ -93,8 +93,8 @@ The parent's version is the openHAB release the binding is built against by defa
    match that version.
 4. Update the marketplace post (changelog and jar link).
 
-Release downloads stay until the release is deleted. Releases 1.0.0 to 1.3.0 were made in the
-[mqtt4mhi repository](https://github.com/Oggerschummer/mqtt4mhi/releases?q=mhi-wfrac&expanded=true) and copied here with the same jars.
+Release downloads stay until the release is deleted. Releases 1.0.0 to 1.3.0 were first
+published in mqtt4mhi and moved here with the same jars.
 Every push also builds the jar as a CI artifact `mhi-wfrac-binding` (logged-in users only,
 kept 90 days).
 
