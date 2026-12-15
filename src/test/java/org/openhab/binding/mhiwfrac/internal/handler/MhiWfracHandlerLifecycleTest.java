@@ -11,48 +11,52 @@ import static org.openhab.binding.mhiwfrac.internal.MhiWfracBindingConstants.*;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.openhab.binding.mhiwfrac.internal.MhiWfracBridgeConfiguration;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.i18n.TimeZoneProvider;
-import org.openhab.core.thing.Bridge;
+import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
-import org.openhab.core.thing.ThingStatus;
-import org.openhab.core.thing.ThingStatusDetail;
-import org.openhab.core.thing.ThingStatusInfo;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.binding.ThingHandlerCallback;
-import org.openhab.core.thing.binding.builder.BridgeBuilder;
 import org.openhab.core.thing.binding.builder.ThingBuilder;
+import org.openhab.core.types.RefreshType;
 
-/** One poll job per handler at most, and none after dispose(). */
+/**
+ * One poll job per handler at most, and none after dispose().
+ *
+ * @author Thomas May - Initial contribution
+ */
 class MhiWfracHandlerLifecycleTest {
     private MhiWfracHandler handler;
+    private final MapStorage storage = new MapStorage();
+
+    /** Tasks handed to the I/O executor; run on the calling thread unless {@link #holdIo} is set. */
+    private final List<Runnable> ioTasks = new CopyOnWriteArrayList<>();
+    private volatile boolean holdIo;
 
     @BeforeEach
     void setUp() {
-        Bridge bridge = BridgeBuilder.create(THING_TYPE_BRIDGE, "b1").build();
-        bridge.setStatusInfo(new ThingStatusInfo(ThingStatus.ONLINE, ThingStatusDetail.NONE, null));
-        MhiWfracBridgeHandler bridgeHandler = mock(MhiWfracBridgeHandler.class);
-        when(bridgeHandler.getBridgeConfig()).thenReturn(new MhiWfracBridgeConfiguration());
-        bridge.setHandler(bridgeHandler);
         // nothing listens on the discard port: polls fail at once without touching the network
-        Thing thing = ThingBuilder.create(THING_TYPE_AIRCON, new ThingUID(THING_TYPE_AIRCON, bridge.getUID(), "a1"))
-                .withBridge(bridge.getUID())
+        Thing thing = ThingBuilder.create(THING_TYPE_AIRCON, new ThingUID(THING_TYPE_AIRCON, "a1"))
                 .withConfiguration(
                         new Configuration(Map.of(CONFIG_HOST, "127.0.0.1", CONFIG_PORT, BigDecimal.valueOf(9))))
                 .build();
         TimeZoneProvider tz = mock(TimeZoneProvider.class);
         when(tz.getTimeZone()).thenReturn(ZoneId.of("UTC"));
-        ThingHandlerCallback callback = mock(ThingHandlerCallback.class);
-        when(callback.getBridge(bridge.getUID())).thenReturn(bridge);
-        handler = new MhiWfracHandler(thing, tz);
-        handler.setCallback(callback);
+        handler = new MhiWfracHandler(thing, tz, storage, task -> {
+            ioTasks.add(task);
+            if (!holdIo) {
+                task.run();
+            }
+        });
+        handler.setCallback(mock(ThingHandlerCallback.class));
     }
 
     @AfterEach
@@ -67,8 +71,8 @@ class MhiWfracHandlerLifecycleTest {
     }
 
     @Test
-    void initializeAfterEarlyRestartLeavesOneJob() throws ReflectiveOperationException {
-        handler.restart(); // the bridge went ONLINE while the thing was initialising
+    void initializeTwiceLeavesOneJob() throws ReflectiveOperationException {
+        handler.initialize();
         ScheduledFuture<?> first = pollJob();
         assertNotNull(first);
 
@@ -83,19 +87,45 @@ class MhiWfracHandlerLifecycleTest {
     }
 
     @Test
-    void restartAfterDisposeStartsNothing() throws ReflectiveOperationException {
-        handler.initialize();
-        handler.dispose();
-        handler.restart(); // late restart from the bridge or an IP change
-        assertNull(pollJob());
-    }
-
-    @Test
     void initializeAfterDisposeStartsAgain() throws ReflectiveOperationException {
         // openHAB's default configuration update: dispose() and initialize() on the same handler
         handler.initialize();
         handler.dispose();
         handler.initialize();
         assertNotNull(pollJob());
+    }
+
+    @Test
+    void operatorIdIsKeptInTheStorage() {
+        handler.initialize();
+        String op = storage.get("mhi-wfrac:aircon:a1.operatorId");
+        assertNotNull(op);
+        assertFalse(handler.getThing().getProperties().containsKey("operatorId"));
+    }
+
+    @Test
+    void removalClearsTheStorage() throws InterruptedException {
+        storage.put("mhi-wfrac:aircon:other.operatorId", "keep");
+        handler.initialize();
+        handler.dispose();
+        handler.handleRemoval();
+        for (int i = 0; i < 50 && storage.containsKey("mhi-wfrac:aircon:a1.operatorId"); i++) {
+            Thread.sleep(20);
+        }
+        assertFalse(storage.containsKey("mhi-wfrac:aircon:a1.operatorId"));
+        assertEquals("keep", storage.get("mhi-wfrac:aircon:other.operatorId"));
+    }
+
+    @Test
+    void networkWorkIsHandedToTheIoExecutor() throws InterruptedException {
+        holdIo = true;
+        handler.initialize(); // the first poll is due at once
+        for (int i = 0; i < 100 && ioTasks.isEmpty(); i++) {
+            Thread.sleep(20);
+        }
+        assertEquals(1, ioTasks.size(), "the scheduler hands the poll over instead of running it");
+
+        handler.handleCommand(new ChannelUID(handler.getThing().getUID(), CH_POWER), RefreshType.REFRESH);
+        assertEquals(2, ioTasks.size(), "REFRESH is handed over too");
     }
 }

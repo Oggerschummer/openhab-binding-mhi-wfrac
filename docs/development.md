@@ -5,7 +5,7 @@
 ## How it fits together
 
 ```text
-WF-RAC units ⇄ openHAB (WF-RAC bridge + aircon things)
+WF-RAC units ⇄ openHAB (one aircon thing per unit, found by mDNS)
 ```
 
 The binding started as a Java port of [mqtt4mhi](https://github.com/Oggerschummer/mqtt4mhi)
@@ -15,22 +15,27 @@ The binding started as a Java port of [mqtt4mhi](https://github.com/Oggerschumme
 | Package | Content |
 |---|---|
 | `internal.protocol` | codec, client, account handling, simulator-testable `WfracDevice` (no openHAB dependency) |
-| `internal` | handler factory, constants, `MhiWfracBridgeConfigDescriptionProvider` (adds the scan settings to a bridge with `useMdns` off) |
-| `internal.handler` | `MhiWfracBridgeHandler` (settings, discovery trigger, IP following), `MhiWfracHandler` (one unit) |
-| `internal.discovery` | bridge offer (ID stored once in openHAB's storage), per-bridge discovery: mDNS listener on `_beaver._tcp.local.` (default) or network scan |
+| `internal` | handler factory (shared storage and virtual-thread executor), constants, configuration |
+| `internal.handler` | `MhiWfracHandler` (one unit) |
+| `internal.discovery` | `MhiWfracDiscoveryParticipant`: openHAB's mDNS discovery for `_beaver._tcp.local.`; the MAC from the host name is the thing ID, so a new IP address updates the existing thing |
 
 - Commands arriving within 300 ms are combined into one `setAirconStat`.
 - REFRESH commands for all channels are combined into one poll.
 - HTTPS with an own trust-all SSL context for these connections only; falls back to HTTP.
-- Operator ID (V1): derived from the thing UID unless set; account state, firmware and
-  energy counter are kept in the thing properties.
+- The blocking module I/O (polls, commands, removal) runs on virtual threads, not on openHAB's
+  shared scheduler; the transport serialises requests with a `ReentrantLock` and spaces them by 1 s.
+  A poll is skipped while the previous one is still running.
+- Operator ID (V1): derived from the thing UID unless set; it, the account state and the firmware
+  are kept in openHAB's storage (`mhi-wfrac`, keys `<thing UID>.<name>`) and removed with the thing.
+- Debug data (module answer, decoded state block, account handling, last command) is logged at
+  `TRACE`.
 - The time zone sent on registration is openHAB's regional setting.
 
 ### Translations
 
 `src/main/resources/OH-INF/i18n/`: `mhi-wfrac.properties` is the English base and must match
 `thing-types.xml` and `addon.xml`; `mhi-wfrac_<language>.properties` holds one file per language
-(UTF-8, same keys). Status texts use the keys `offline.*` and `online.*` with `{0}` for the value.
+(UTF-8, same keys). Status texts use the keys `offline.*`, the inbox label `discovery.aircon.label`, with `{0}` for the value.
 To correct a language, edit its file; to add one, copy the English file and translate the values,
 never the keys. Channel IDs, option values and parameter names stay English. `I18nTest` checks
 that every file has exactly the keys and placeholders of the English file, that the list of
@@ -57,8 +62,8 @@ GitHub Actions builds and tests the binding against openHAB 5.2.5 and 5.3.0.M6 a
 
 **Testing a running openHAB without units:** mqtt4mhi's `tools/fake_unit_server.py` serves
 its simulated unit over HTTP (needs a checkout of mqtt4mhi). Several units: one process each on its own loopback address
-(`--bind 127.0.0.2 --mac AABBCCFFFFFF`, …), and the bridge's mDNS switched off and its
-*Subnets* set to these addresses (the simulator does not announce itself).
+(`--bind 127.0.0.2 --mac AABBCCFFFFFF`, …), and one thing per process added by hand with the MAC
+as thing ID and the address as *Host* (the simulator does not announce itself).
 
 ## Building
 

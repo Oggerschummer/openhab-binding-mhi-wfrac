@@ -7,30 +7,21 @@ Controls Mitsubishi Heavy Industries air conditioners with the WF-RAC Wi-Fi modu
 
 | | |
 |---|---|
-| openHAB | 5.2.x |
+| openHAB | 5.2.x and 5.3 |
 | Binding ID | `mhi-wfrac` |
 | Version | see [`pom.xml`](pom.xml) · [CHANGELOG](CHANGELOG.md) |
 
 ## Download
 
-**[⬇ Download the binding jar 1.3.0](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/download/mhi-wfrac-1.3.0/org.openhab.binding.mhiwfrac-1.3.0.jar)**
-– [release notes](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/tag/mhi-wfrac-1.3.0) · [all releases](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases). No GitHub account needed.
+**[⬇ Download the binding jar 2.0.0](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/download/mhi-wfrac-2.0.0/org.openhab.binding.mhiwfrac-2.0.0.jar)**
+– [release notes](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/tag/mhi-wfrac-2.0.0) · [all releases](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases). No GitHub account needed.
 
 Development builds (before a release, GitHub login needed): newest successful run under
 [Actions → build](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/actions/workflows/build.yml),
 artifact `mhi-wfrac-binding` (a zip with the jar).
 
-## How it is organised
-
-```
-WF-RAC Bridge          searches the network, holds the shared settings
- ├─ AC Wohnzimmer      one thing per indoor unit
- ├─ AC Schlafzimmer
- └─ …
-```
-
-The bridge has no device of its own. Its status shows how many units are attached.
-Without a working bridge the air conditioners are offline.
+**Coming from 1.x?** 2.0.0 has breaking changes (no bridge, new thing UIDs, no network scan,
+no *Energy Total*): read [Updating from 1.x](#updating-from-1x) before replacing the jar.
 
 ## Install
 
@@ -42,73 +33,38 @@ Without a working bridge the air conditioners are offline.
 
 ## First setup
 
-1. *Things → Inbox* shows **WF-RAC Bridge**. Add it (the suggested ID is fine).
-2. The units announce themselves in the network (mDNS); a few seconds later they appear in
-   the inbox as `WF-RAC <ip>`. Add them.
-3. Each unit registers itself and goes ONLINE. Link items to the channels.
+1. The units announce themselves in the network (mDNS). A few seconds after installing they
+   appear in *Things → Inbox* as `WF-RAC Air Conditioner (<MAC address>)`. Add them.
+2. Each unit registers itself and goes ONLINE. Link items to the channels.
 
-Units not found? mDNS only reaches units in openHAB's own network. If your units are in
-another network, or don't show up, switch off *Use mDNS Announcements for Discovery* on the
-bridge: the bridge then scans the network instead (see [Network scan](#network-scan-instead-of-mdns)).
-More: [Troubleshooting](docs/troubleshooting.md).
+There is one thing per indoor unit; its ID is the MAC address of the module.
+
+Units not found? mDNS only reaches units in openHAB's own network. Units in another network
+are not discovered: add them by hand (see [Text configuration](#text-configuration-things), or
+*Things → + → MHI WF-RAC Binding* in the UI) with the MAC address as thing ID and the IP address
+as *Host*. More: [Troubleshooting](docs/troubleshooting.md).
 
 ## Everyday use
 
-- **Searching again:** *Things → + → MHI WF-RAC Binding* or *Inbox → Scan*. With mDNS this
-  asks the network once; new units also show up by themselves.
-- **Units waiting in the inbox:** the bridge shows their number next to ONLINE
-  ("New in inbox: 2"). With none waiting there is no text; ignored entries do not count.
-- **New IP address:** the unit announces its new address and the bridge updates the thing.
+- **Searching again:** *Things → + → MHI WF-RAC Binding* or *Inbox → Scan* asks the network
+  once; new units also show up by themselves.
+- **New IP address:** the unit announces its new address and openHAB updates the thing's *Host*.
 - **Using the Smart M-Air app at the same time:** fine, see [Devices and firmware](docs/devices-and-firmware.md).
 - **Several commands at once** (e.g. a rule setting mode and temperature) are sent to the
   unit together.
-- **One bridge is enough.** Each bridge searches on its own, so a second bridge shows every
-  unit twice in the inbox.
-
-### Network scan instead of mDNS
-
-Switch off *Use mDNS Announcements for Discovery* on the bridge
-(*Settings → Things → WF-RAC Bridge → Configuration → Discovery*), save, and open the bridge
-again: the *Network Scan* settings appear. The bridge then probes the listed networks: once
-after it starts or after you save its settings, by hand, and every *Background Scan*
-minutes (default 30).
-
-To switch off the periodic scan, set *Background Scan* to `0`. Then a unit with a new IP
-address is only found when you search; until then it is offline.
 
 ## Settings
 
-### WF-RAC Bridge
-
 | Setting | Default | What it does |
 |---|---|---|
-| Use mDNS Announcements for Discovery (`useMdns`) | on | Find units by their announcements in openHAB's network; no network scan runs. Off: scan the networks below instead. |
-| Follow IP Changes (`followIpChanges`) | on | Update a unit's address when it is found elsewhere |
-| Refresh Interval (`refreshInterval`) | 30 s | How often each unit is updated (min. 10 s) |
-| Timeout (`timeout`) | 10 s | How long to wait for a unit's answer. After 3 missed updates the unit is offline. |
-
-Only with mDNS off (group *Network Scan*):
-
-| Setting | Default | What it does |
-|---|---|---|
-| Subnets (`scanSubnets`) | `auto, 192.168.0.0/24, 192.168.1.0/24` | Where to search, comma-separated: `auto` (openHAB's own networks), networks like `10.0.5.0/24`, or single addresses like `192.168.xxx.xxx`. Empty = `auto`. Up to 4096 addresses. |
-| Background Scan (`backgroundScan`) | 30 min | How often to search; `0` = off |
-| Port (`scanPort`) | 51443 | Port of the units (advanced) |
-| Connect Timeout (`connectTimeout`) | 1500 ms | Wait time per address while searching (advanced) |
-
-Changes apply to all units at once and start a new search.
-
-### Air conditioner
-
-| Setting | Default | What it does |
-|---|---|---|
-| Host (`host`) | – | IP address of the unit; filled in by the search |
+| Host (`host`) | – | IP address of the unit; filled in by discovery |
 | Port (`port`) | 51443 | (advanced) |
-| Refresh Interval / Timeout | bridge | Own values for this unit only (advanced) |
+| Refresh Interval (`refreshInterval`) | 30 s | How often the unit is updated (min. 10 s) |
+| Timeout (`timeout`) | 10 s | How long to wait for the unit's answer (2–60 s). After 3 missed updates the unit is offline. (advanced) |
 | Operator ID (`operatorId`) | automatic | Name the binding registers under on older firmware (advanced). Leave empty. |
 
-The thing properties (`accountMode`, `operatorId`, firmware, energy counter, …) are managed
-by the binding. **Don't edit them.**
+The binding keeps each unit's registration data (operator ID, account management, firmware) in
+openHAB's storage, not in the thing. It is removed when the thing is deleted.
 
 ## Channels
 
@@ -124,42 +80,82 @@ by the binding. **Don't edit them.**
 | 3D Auto `auto-3d` | Switch | |
 | Unit Temp `indoor-temperature` | Number:Temperature | sensor in the unit's housing (read only) |
 | Outdoor Temp `outdoor-temperature` | Number:Temperature | read only |
-| Energy Total `energy-total` | Number:Energy | added up by the binding (read only) |
 | Energy Run `energy-run` | Number:Energy | since the unit was last switched on (advanced, read only) |
 | Error `error-code` | String | `00` = OK, otherwise `E…` / `M…` (read only) |
 
 On a multi-split every running indoor unit reports the energy of the whole outdoor unit.
 
+For troubleshooting, set the logger `org.openhab.binding.mhiwfrac` to `TRACE`: every update is
+then logged with the module's answer, the decoded state and the last command
+(see [Troubleshooting](docs/troubleshooting.md)).
+
 ## Text configuration (`.things`)
 
 ```
-Bridge mhi-wfrac:bridge:home "WF-RAC Bridge" [ useMdns=false, scanSubnets="auto, 192.168.1.0/24" ] {
-    Thing aircon wohnen "Klima Wohnen" [ host="192.168.xxx.xxx" ]
-}
+Thing mhi-wfrac:aircon:348e89xxxxxx "Klima Wohnen" [ host="192.168.xxx.xxx" ]
 ```
 
-Things from files lose their properties on restart: the unit registers again (same name,
-no extra account) and *Energy Total* starts at 0. Things created in the UI keep everything.
+Use the module's MAC address (12 hex digits, lower case, no colons) as thing ID: then a new IP
+address announced by the module updates the thing, as for things added from the inbox.
+
+## Updating from 1.x
+
+### Breaking changes compared to 1.3.0
+
+- **No bridge any more.** The WF-RAC bridge (`mhi-wfrac:bridge`) is gone; air conditioners are
+  standalone things. Things of 1.x are not taken over: they have to be deleted and added again.
+- **New thing UIDs:** `mhi-wfrac:aircon:<bridge>:<mac>` becomes `mhi-wfrac:aircon:<mac>`, so the
+  channel UIDs change too. Items have to be linked again; the channel IDs themselves stay.
+- **No network scan.** Units are found only by their mDNS announcements, so only in openHAB's own
+  network. Units elsewhere, or whose announcements have stopped, are added by hand (MAC address as
+  thing ID, IP address as *Host*). The bridge settings `useMdns`, `followIpChanges`, `scanSubnets`,
+  `backgroundScan`, `scanPort` and `connectTimeout` are gone.
+- **Channel *Energy Total* (`energy-total`) removed.** Its counter is not carried over.
+- **Channel *Raw Data* (`raw`) removed** (its content is logged at `TRACE` instead).
+- **Refresh Interval and Timeout per thing only:** there are no bridge values to inherit; empty
+  means the defaults 30 s and 10 s.
+- **Thing properties:** `accountMode`, `operatorId`, the energy counter and the other registration
+  data are no longer thing properties (they are kept in openHAB's storage). Only vendor, model,
+  firmware and MAC address are shown.
+- **`.things` files:** the `Bridge … { Thing aircon … }` syntax no longer works; use one
+  `Thing mhi-wfrac:aircon:<mac> … [ host="…" ]` line per unit.
+- **Logging:** messages that were logged at `INFO` or `WARN` (registration, firmware changes,
+  refused commands) are now at `DEBUG`.
+- **Inbox:** units are listed as `WF-RAC Air Conditioner (<MAC address>)` instead of `WF-RAC <ip>`.
+
+### How to update
+
+1. **With 1.x still installed**, delete the air conditioner things, then the bridge. Each unit then
+   removes the binding's registration (on firmware with account management V1).
+2. Replace the jar with 2.0.0.
+3. Add the units from the inbox (`WF-RAC Air Conditioner (<MAC address>)`).
+4. Link your items to the new things. The channel IDs are the same; only the thing part of the
+   channel UID changes, from `mhi-wfrac:aircon:<bridge>:<mac>` to `mhi-wfrac:aircon:<mac>`.
+   *Energy Total* (`energy-total`) is gone; items linked to it are no longer updated.
+   The old links stay as orphans; the console command `openhab:links orphan purge` removes them.
+
+`.things` files: replace the `Bridge … { Thing aircon … }` block by one `Thing` line per unit (see
+[Text configuration](#text-configuration-things)).
 
 ## Moving from mqtt4mhi
 
-1. Install the binding, add the bridge and **one** unit. mqtt4mhi can keep running.
+1. Install the binding and add **one** unit. mqtt4mhi can keep running.
 2. Link a few items to the new thing and test.
 3. Add the other units, move the items over and stop mqtt4mhi.
 
 ## Languages
 
-Labels, descriptions, options and status texts are translated into Bulgarian, Catalan, Chinese,
-Czech, Danish, Dutch, Finnish, French, German, Greek, Hebrew, Hungarian, Italian, Latvian,
-Lithuanian, Luxembourgish, Norwegian, Persian, Polish, Portuguese (also Brazilian), Slovak,
-Slovenian, Spanish, Swedish, Turkish and Ukrainian. English and German are reviewed by a native
-speaker, the other languages are not yet: corrections are welcome. Channel IDs, option values and
-parameter names stay English. The network scan settings and the inbox labels are not translated yet.
+Labels, descriptions, options, status texts and inbox labels are translated into Bulgarian,
+Catalan, Chinese, Czech, Danish, Dutch, Finnish, French, German, Greek, Hebrew, Hungarian,
+Italian, Latvian, Lithuanian, Luxembourgish, Norwegian, Persian, Polish, Portuguese (also
+Brazilian), Slovak, Slovenian, Spanish, Swedish, Turkish and Ukrainian. English and German are
+reviewed by a native speaker, the other languages are not yet: corrections are welcome. Channel
+IDs, option values and parameter names stay English.
 
 openHAB copies the channel names and descriptions into a thing when it is added, in the language
 set at that moment. After changing openHAB's language, existing things keep their channel texts;
 options, settings and status texts follow the new language at once. To get the new channel texts,
-delete the thing and add it again from the inbox: item links stay, but *Energy Total* starts at 0.
+delete the thing and add it again from the inbox: item links stay.
 
 ## Known limitations
 
@@ -167,12 +163,12 @@ delete the thing and add it again from the inbox: item links stay, but *Energy T
   connection fails, the binding falls back to an unencrypted one.
 - The mDNS announcements of a module can stop after a while, as the module's firmware goes
   stale. This is not caused by the binding; it appears to be a bug in the module firmware.
-  With mDNS, the unit is then not discovered any more, and a new IP address is not
-  followed. Control is not affected: channels keep working, and changes made with the app or
+  The unit is then not discovered any more, and its *Host* is not updated after an IP address
+  change. Control is not affected: channels keep working, and changes made with the app or
   the remote control still show up. A short power cut of the indoor unit restarts the module
-  and brings its announcements back. Alternatively, switch off *Use mDNS Announcements for
-  Discovery* on the bridge: the network scan finds the unit without its announcements. A fixed
-  IP address for each module (DHCP reservation) also avoids the address problem.
+  and brings its announcements back. Alternatively, add the thing by hand with the MAC address
+  as thing ID and the IP address as *Host*; a fixed IP address for each module (DHCP
+  reservation) avoids the address problem.
 
 ## Acknowledgements
 

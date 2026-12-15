@@ -9,7 +9,11 @@ import java.util.Objects;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
-/** Firmware versions from a getAirconStat answer ("" when absent). */
+/**
+ * Firmware versions from a getAirconStat answer ("" when absent).
+ *
+ * @author Thomas May - Initial contribution
+ */
 @NonNullByDefault
 public final class Firmware {
     // Firmware rule as applied by the official app.

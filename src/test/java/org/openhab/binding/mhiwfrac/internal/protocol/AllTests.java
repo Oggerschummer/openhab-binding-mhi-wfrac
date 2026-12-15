@@ -1,7 +1,5 @@
 /*
  * mhi-wfrac openHAB binding – tests, run under JUnit 5 by {@link ProtocolTest}.
- * Ports the protocol/account tests of mqtt4mhi and runs differential codec vectors generated from the
- * Python implementation (tools/gen_vectors.py).
  * SPDX-License-Identifier: MIT (see LICENSE in the repository root)
  */
 package org.openhab.binding.mhiwfrac.internal.protocol;
@@ -22,6 +20,16 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+/**
+ * The protocol tests, driven by the vectors in {@code src/test/resources/vectors.json} against a {@link FakeUnit}.
+ * <p>
+ * The vectors (state blob decoding and encoding, setpoint rounding, CRC, account management by firmware) were
+ * generated with the Python codec of the author's mqtt4mhi project, an independent implementation of the same
+ * protocol ({@code tools/gen_vectors.py} in https://github.com/Oggerschummer/mqtt4mhi). They are a fixed reference:
+ * the Java codec must reproduce them exactly.
+ *
+ * @author Thomas May - Initial contribution
+ */
 public final class AllTests {
     private static final String MAC = FakeUnit.MAC;
     private static Path vectorsFile;
@@ -64,16 +72,11 @@ public final class AllTests {
         tests.put("deregister_aws_sends_no_delete", AllTests::deregisterAws);
         tests.put("legacy_bus_reports_commanded_values", AllTests::legacyBus);
         tests.put("extended_bus_not_flagged", AllTests::extendedBus);
-        tests.put("energy_total_accumulates_and_persists", AllTests::energy);
+        tests.put("energy_run_reported", AllTests::energy);
         tests.put("failure_counter_and_reset", AllTests::offline);
         tests.put("commands_merge_with_current_state", AllTests::commandsMerge);
         tests.put("hvac_mode_changes", AllTests::hvacMode);
         tests.put("v1_learns_operator_when_own_missing", AllTests::learnOperator);
-        // network scan host lists (bridge setting scanSubnets)
-        tests.put("scan_subnets_cidr_and_single", AllTests::scanSubnets);
-        tests.put("scan_subnets_rejects_invalid", AllTests::scanSubnetsInvalid);
-        tests.put("scan_subnets_auto_and_default", AllTests::scanSubnetsAuto);
-        tests.put("bridge_id_random_hex", AllTests::bridgeId);
         return tests;
     }
 
@@ -528,18 +531,9 @@ public final class AllTests {
 
     static void energy() throws Exception {
         FakeUnit u = new FakeUnit();
-        MapStore s = registered("v1", false);
-        WfracDevice d = device(u, s);
-        WfracDevice.PollResult r = null;
-        for (double v : new double[] { 1.0, 1.0, 2.5, 3.0, 0.25, 0.75 }) {
-            u.energy = v;
-            r = d.poll();
-        }
-        eq(2.75, nn(r, "poll").energyTotalKwh, "total");
-        eq(0.75, nn(nn(r, "poll").state, "state").energyRunKwh, "run");
-        WfracDevice d2 = device(u, s); // restart: values from the store
-        u.energy = 1.25;
-        eq(3.25, d2.poll().energyTotalKwh, "total after restart");
+        WfracDevice d = device(u, registered("v1", false));
+        u.energy = 0.75;
+        eq(0.75, nn(d.poll().state, "state").energyRunKwh, "run");
     }
 
     static void offline() throws Exception {
@@ -605,51 +599,5 @@ public final class AllTests {
         d.poll();
         eq("app-uuid", d.operatorId(), "learned");
         eq("app-uuid", s.map.get(WfracDevice.K_OPERATOR_ID), "stored");
-    }
-
-    static void scanSubnets() {
-        List<String> h = org.openhab.binding.mhiwfrac.internal.discovery.NetworkScanner
-                .hostsFor("192.168.1.32/28, 192.168.1.20");
-        eq(15, h.size(), "14 hosts of /28 plus one single address");
-        eq("192.168.1.33", h.get(0), "first host");
-        eq("192.168.1.46", h.get(13), "last host");
-        eq("192.168.1.20", h.get(14), "single address");
-        eq(4094, org.openhab.binding.mhiwfrac.internal.discovery.NetworkScanner.hostsFor("10.0.0.0/20").size(), "/20");
-        eq(List.of("10.0.0.7"), org.openhab.binding.mhiwfrac.internal.discovery.NetworkScanner.hostsFor("10.0.0.7/32"),
-                "/32");
-    }
-
-    static void scanSubnetsInvalid() {
-        for (String bad : new String[] { "192.168.0.0/16", "192.168.0.300", "abc", "192.168.0.0/x",
-                "10.0.0.0/20,10.0.16.0/20" }) {
-            try {
-                org.openhab.binding.mhiwfrac.internal.discovery.NetworkScanner.hostsFor(bad);
-                check(false, "accepted: " + bad);
-            } catch (IllegalArgumentException e) {
-                // expected
-            }
-        }
-    }
-
-    static void scanSubnetsAuto() {
-        List<String> local = org.openhab.binding.mhiwfrac.internal.discovery.NetworkScanner.localHosts();
-        List<String> auto = org.openhab.binding.mhiwfrac.internal.discovery.NetworkScanner.hostsFor("auto, 10.0.0.7");
-        check(auto.containsAll(local), "auto contains the local networks");
-        check(auto.contains("10.0.0.7"), "plus the listed address");
-        eq(local, org.openhab.binding.mhiwfrac.internal.discovery.NetworkScanner.hostsFor(""), "empty = auto");
-        List<String> dflt = org.openhab.binding.mhiwfrac.internal.discovery.NetworkScanner
-                .hostsFor(org.openhab.binding.mhiwfrac.internal.MhiWfracBindingConstants.DEFAULT_SCAN_SUBNETS);
-        check(dflt.contains("192.168.0.50") && dflt.contains("192.168.1.20"), "default covers 192.168.0/1.x");
-    }
-
-    static void bridgeId() {
-        String a = org.openhab.binding.mhiwfrac.internal.discovery.MhiWfracBridgeDiscoveryService.newId();
-        String b = org.openhab.binding.mhiwfrac.internal.discovery.MhiWfracBridgeDiscoveryService.newId();
-        check(a.matches("[0-9a-f]{10}"), "10 hex digits: " + a);
-        check(!a.equals(b), "random");
-        check(org.openhab.binding.mhiwfrac.internal.discovery.MhiWfracBridgeDiscoveryService.isValidId("WFRACbridge"),
-                "custom ID valid");
-        check(!org.openhab.binding.mhiwfrac.internal.discovery.MhiWfracBridgeDiscoveryService.isValidId("a:b"),
-                "colon invalid");
     }
 }

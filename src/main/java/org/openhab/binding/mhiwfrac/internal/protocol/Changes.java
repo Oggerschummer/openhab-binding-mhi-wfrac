@@ -9,7 +9,11 @@ import java.util.Locale;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
-/** Partial set of values to change; null fields keep the unit's current value. */
+/**
+ * Partial set of values to change; null fields keep the unit's current value.
+ *
+ * @author Thomas May - Initial contribution
+ */
 @NonNullByDefault
 public final class Changes {
     public @Nullable Boolean power;

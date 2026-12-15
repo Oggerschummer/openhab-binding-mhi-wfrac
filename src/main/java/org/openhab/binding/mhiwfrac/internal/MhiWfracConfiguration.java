@@ -5,17 +5,20 @@
 package org.openhab.binding.mhiwfrac.internal;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.eclipse.jdt.annotation.Nullable;
 
-/** Configuration of an aircon thing. Empty optional values are taken from the bridge. */
+/**
+ * Configuration of an aircon thing.
+ *
+ * @author Thomas May - Initial contribution
+ */
 @NonNullByDefault
 public class MhiWfracConfiguration {
     public String host = "";
     public int port = MhiWfracBindingConstants.DEFAULT_PORT;
-    /** Poll interval in seconds; null = bridge value. */
-    public @Nullable Integer refreshInterval;
-    /** Request timeout in seconds; null = bridge value. */
-    public @Nullable Integer timeout;
+    /** Poll interval in seconds. */
+    public int refreshInterval = 30;
+    /** Request timeout in seconds. */
+    public int timeout = 10;
     /** Optional fixed operator ID. */
     public String operatorId = "";
 }

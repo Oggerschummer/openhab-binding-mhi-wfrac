@@ -13,13 +13,14 @@
    ```
 
    An answer with `airconId` means the unit is reachable.
-2. Is the unit's network in the search range?
-   - With mDNS (default): only units in openHAB's own network announce themselves to it.
-     Units in another network: switch off *Use mDNS Announcements for Discovery* on the
-     bridge and set *Subnets* (default `auto, 192.168.0.0/24, 192.168.1.0/24`).
-3. Docker: mDNS discovery needs an openHAB container with host networking. Without it, use
-   the network scan: `auto` then only covers the container's own network; the listed ranges
-   are still searched.
+2. Is the unit in openHAB's own network? Only there its announcements (mDNS) reach openHAB.
+   Units in another network: add the thing by hand with the MAC address as thing ID and the IP
+   address as *Host*.
+3. Docker: mDNS discovery needs an openHAB container with host networking. Without it, add the
+   things by hand.
+4. Does the module announce itself at all? On Linux, `avahi-browse -rt _beaver._tcp` lists the
+   modules that answer. If one is missing although it is reachable (step 1), its announcements
+   have stopped: see [Known limitations](../README.md#known-limitations).
 
 ## A unit shows "offline"
 
@@ -34,16 +35,11 @@
 - Debug data: set the log level to `TRACE` (see [Logging](#logging)): every update is then
   logged with the module's answer, the decoded state block and the last command.
 
-## Units appear twice in the openHAB inbox
-
-Each WF-RAC bridge searches on its own. Keep only one bridge.
-
 ## A removed unit does not show up in the inbox again
 
-With mDNS (default), the binding only hears a unit when it announces itself, e.g. after a power
+The binding only hears a unit when it announces itself, e.g. after a power
 cut or a new IP address. Removing a thing does not make the unit announce itself. Start
-*Inbox → Scan* (or save the bridge): the bridge asks the network and the unit appears within
-seconds.
+*Inbox → Scan*: openHAB asks the network and the unit appears within seconds.
 
 ## Logging
 

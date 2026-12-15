@@ -22,6 +22,8 @@ import com.google.gson.JsonObject;
  * polling and commands. Independent of openHAB so it can be tested with a simulated unit.
  *
  * All public methods are serialised by an internal lock.
+ *
+ * @author Thomas May - Initial contribution
  */
 @NonNullByDefault
 public class WfracDevice {
@@ -34,18 +36,19 @@ public class WfracDevice {
     public static final String K_FIRM_TYPE = "firmType";
     public static final String K_WIRELESS = "firmwareWireless";
     public static final String K_MCU = "firmwareMcu";
-    public static final String K_ENERGY_TOTAL = "energyTotalKwh";
-    public static final String K_ENERGY_RUN_LAST = "energyRunLastKwh";
     public static final String K_VANE_H_CMD = "vaneHorizontalCmd";
     public static final String K_AUTO_3D_CMD = "auto3dCmd";
     public static final String K_BYTE12_LEGACY = "byte12Legacy";
+    /** All of the keys above. */
+    public static final List<String> STORE_KEYS = List.of(K_AIRCON_ID, K_OPERATOR_ID, K_MAC, K_ACCOUNT_MODE,
+            K_ACCOUNT_FALLBACK, K_FIRM_TYPE, K_WIRELESS, K_MCU, K_VANE_H_CMD, K_AUTO_3D_CMD, K_BYTE12_LEGACY);
 
     /** A device is reported offline after this many failed polls in a row. */
     public static final int UNREACHABLE_POLLS = 3;
     /** Request timeout while offline, so a dead unit does not block for long. */
     static final int OFFLINE_TIMEOUT_MS = 3000;
 
-    /** Persistence of device data (thing properties in openHAB). */
+    /** Persistence of device data (openHAB's storage service). */
     public interface Store {
         @Nullable
         String get(String key);
@@ -58,13 +61,11 @@ public class WfracDevice {
         public final JsonObject raw;
         public final @Nullable AirconState state; // null if the answer carried no state blob
         public final Firmware firmware;
-        public final double energyTotalKwh;
 
-        PollResult(JsonObject raw, @Nullable AirconState state, Firmware firmware, double energyTotalKwh) {
+        PollResult(JsonObject raw, @Nullable AirconState state, Firmware firmware) {
             this.raw = raw;
             this.state = state;
             this.firmware = firmware;
-            this.energyTotalKwh = energyTotalKwh;
         }
     }
 
@@ -82,8 +83,6 @@ public class WfracDevice {
     private volatile String mac;
     private volatile int consecutiveFailures;
     private @Nullable AirconState lastState;
-    private double energyTotalKwh;
-    private @Nullable Double energyRunLastKwh;
     private String vaneHorizontalCmd = "";
     private @Nullable Boolean auto3dCmd;
     private volatile boolean byte12Legacy;
@@ -103,9 +102,6 @@ public class WfracDevice {
         AccountMode storedMode = AccountMode.parse(store.get(K_ACCOUNT_MODE));
         this.accountMode = storedMode;
         this.accountFallback = Boolean.parseBoolean(store.get(K_ACCOUNT_FALLBACK));
-        this.energyTotalKwh = parseDouble(store.get(K_ENERGY_TOTAL), 0.0);
-        String last = store.get(K_ENERGY_RUN_LAST);
-        this.energyRunLastKwh = nz(last).isEmpty() ? null : parseDouble(last, 0.0);
         this.vaneHorizontalCmd = nz(store.get(K_VANE_H_CMD));
         String a3 = nz(store.get(K_AUTO_3D_CMD));
         this.auto3dCmd = a3.isEmpty() ? null : "on".equals(a3);
@@ -198,12 +194,12 @@ public class WfracDevice {
             boolean fallback = reg.fallback;
             Integer code = reg.code;
             if (code == null || code != 0) {
-                logger.warn("Enroll {}: updateAccountInfo refused with result {}; adopting without account "
+                logger.debug("Enroll {}: updateAccountInfo refused with result {}; adopting without account "
                         + "(account management \"aws\")", id, code);
                 used = AccountMode.AWS;
                 fallback = true;
             }
-            logger.info("Enrolled {}: firmware {}, account management {}{}", id, fw, used.id(),
+            logger.debug("Enrolled {}: firmware {}, account management {}{}", id, fw, used.id(),
                     fallback ? " (fallback)" : "");
             Map<String, String> p = new HashMap<>();
             p.put(K_AIRCON_ID, id);
@@ -229,12 +225,12 @@ public class WfracDevice {
             if (mode == AccountMode.V1 && !airconId.isEmpty()) {
                 try {
                     Integer code = WfracClient.resultCode(client.deleteAccount(airconId));
-                    logger.info("deleteAccountInfo for {}: result {}", airconId, code);
+                    logger.debug("deleteAccountInfo for {}: result {}", airconId, code);
                 } catch (IOException e) {
-                    logger.warn("deleteAccountInfo for {} failed: {}", airconId, e.getMessage());
+                    logger.debug("deleteAccountInfo for {} failed: {}", airconId, e.getMessage());
                 }
             } else {
-                logger.info("Deregister {}: account management {}, no account deleted", airconId,
+                logger.debug("Deregister {}: account management {}, no account deleted", airconId,
                         mode == null ? "<undetermined>" : mode.id());
             }
         } finally {
@@ -262,11 +258,10 @@ public class WfracDevice {
                 }
                 if (state != null) {
                     lastState = state;
-                    accumulateEnergy(state);
                 }
                 consecutiveFailures = 0;
                 client.timeoutMs = timeoutMs;
-                return new PollResult(raw, state, fw, energyTotalKwh);
+                return new PollResult(raw, state, fw);
             } catch (IOException | RuntimeException e) {
                 consecutiveFailures++;
                 throw e instanceof IOException io ? io : new IOException(e.getMessage(), e);
@@ -281,7 +276,7 @@ public class WfracDevice {
         List<String> remote = WfracClient.remoteList(raw);
         if (!remote.isEmpty() && !remote.contains(client.operatorId)) {
             String learned = remote.get(0);
-            logger.info("{}: own operatorId not registered (V1); using {} from the unit's account list", airconId,
+            logger.debug("{}: own operatorId not registered (V1); using {} from the unit's account list", airconId,
                     learned);
             client.operatorId = learned;
             store.put(Map.of(K_OPERATOR_ID, learned));
@@ -293,10 +288,10 @@ public class WfracDevice {
         Firmware stored = new Firmware(store.get(K_FIRM_TYPE), store.get(K_WIRELESS), store.get(K_MCU));
         if (!fw.equals(stored)) {
             if (!stored.isEmpty()) {
-                logger.info("Firmware of {} changed: {} -> {}", airconId, stored, fw);
+                logger.debug("Firmware of {} changed: {} -> {}", airconId, stored, fw);
                 if (accountMode == AccountMode.AWS) {
                     // "aws" was a workaround for the old firmware; follow the rule again.
-                    logger.info("Account management \"aws\" of {} dropped after firmware change", airconId);
+                    logger.debug("Account management \"aws\" of {} dropped after firmware change", airconId);
                     accountFallback = false;
                 }
             }
@@ -309,36 +304,12 @@ public class WfracDevice {
         AccountMode current = accountMode;
         AccountMode desired = accountFallback && current != null ? current : fw.accountMode(state.modelNr);
         if (desired != current) {
-            logger.info("Account management for {}: {} -> {} (firmware {})", airconId,
+            logger.debug("Account management for {}: {} -> {} (firmware {})", airconId,
                     current == null ? "<undetermined>" : current.id(), desired.id(), fw);
             if (!register(desired, false)) {
                 // No retry on every poll; a refused write registers again.
                 setAccountMode(desired, accountFallback);
             }
-        }
-    }
-
-    private void accumulateEnergy(AirconState state) {
-        Double value = state.energyRunKwh;
-        if (value == null) {
-            return;
-        }
-        Double last = energyRunLastKwh;
-        double delta;
-        if (last == null) {
-            delta = 0.0; // first value seen: start counting from here
-        } else if (value >= last) {
-            delta = value - last;
-        } else {
-            delta = value; // new run started from 0
-        }
-        if (last == null || !last.equals(value) || delta != 0) {
-            energyTotalKwh = Math.round((energyTotalKwh + delta) * 100.0) / 100.0;
-            energyRunLastKwh = value;
-            Map<String, String> p = new HashMap<>();
-            p.put(K_ENERGY_TOTAL, Double.toString(energyTotalKwh));
-            p.put(K_ENERGY_RUN_LAST, Double.toString(value));
-            store.put(p);
         }
     }
 
@@ -370,7 +341,7 @@ public class WfracDevice {
         }
         if (legacy != byte12Legacy) {
             byte12Legacy = legacy;
-            logger.info("{}: byte 12 {}; horizontal vane / 3D auto {}", airconId,
+            logger.debug("{}: byte 12 {}; horizontal vane / 3D auto {}", airconId,
                     legacy ? "is constant (legacy bus)" : "is reported",
                     legacy ? "taken from the last command" : "read from the unit");
             store.put(Map.of(K_BYTE12_LEGACY, Boolean.toString(legacy)));
@@ -399,10 +370,10 @@ public class WfracDevice {
                 if (fresh != null) {
                     lastState = state = fresh;
                 } else {
-                    logger.warn("State refresh before command returned no state for {}; using cached state", airconId);
+                    logger.debug("State refresh before command returned no state for {}; using cached state", airconId);
                 }
             } catch (IOException e) {
-                logger.warn("State refresh before command failed for {}: {}; using cached state", airconId,
+                logger.debug("State refresh before command failed for {}: {}; using cached state", airconId,
                         e.getMessage());
             }
             if (state == null) {
@@ -417,7 +388,7 @@ public class WfracDevice {
                 code = WfracClient.resultCode(client.setStatus(airconId, blob));
             }
             if (code == null || code != 0) {
-                logger.warn("setAirconStat for {} answered result {}", airconId, code);
+                logger.debug("setAirconStat for {} answered result {}", airconId, code);
             }
             JsonObject debug = new JsonObject();
             debug.addProperty("changes", changes.toString());
@@ -465,7 +436,7 @@ public class WfracDevice {
             try {
                 mac = WfracClient.mac(client.getDeviceInfo());
             } catch (IOException e) {
-                logger.warn("getDeviceInfo for MAC failed on {}: {}", airconId, e.getMessage());
+                logger.debug("getDeviceInfo for MAC failed on {}: {}", airconId, e.getMessage());
             }
             if (mac.isEmpty()) {
                 mac = airconId;
@@ -481,13 +452,13 @@ public class WfracDevice {
         WfracClient.Registration reg = client.register(airconId, timezone);
         Integer code = reg.code;
         if (code == null || code != 0) {
-            logger.warn("Registration of {} as {} failed with result {}", airconId, mode.id(), code);
+            logger.debug("Registration of {} as {} failed with result {}", airconId, mode.id(), code);
             AccountMode current = accountMode;
             client.accountMode = current != null ? current : AccountMode.V1;
             return false;
         }
         setAccountMode(reg.mode, reg.fallback || forceFallback);
-        logger.info("Registered {} with account management {}{}", airconId, reg.mode.id(),
+        logger.debug("Registered {} with account management {}{}", airconId, reg.mode.id(),
                 reg.fallback || forceFallback ? " (fallback; firmware rule overridden)" : "");
         return true;
     }
@@ -499,7 +470,7 @@ public class WfracDevice {
     private boolean recoverWrite(int code) throws IOException {
         if (accountMode == AccountMode.AWS) {
             // E.g. after a firmware update to V2 (033/222 answers "aws" with 20).
-            logger.warn("setAirconStat refused on {} with result {} (account management \"aws\"); switching to V2",
+            logger.debug("setAirconStat refused on {} with result {} (account management \"aws\"); switching to V2",
                     airconId, code);
             if (!register(AccountMode.V2, true)) {
                 ensureMac();
@@ -509,16 +480,16 @@ public class WfracDevice {
         }
         boolean ok;
         if (client.accountMode != AccountMode.V2) {
-            logger.warn("setAirconStat refused on {} with result {} in V1 format; switching to V2", airconId, code);
+            logger.debug("setAirconStat refused on {} with result {} in V1 format; switching to V2", airconId, code);
             ok = register(AccountMode.V2, true);
         } else {
-            logger.warn("setAirconStat refused on {} with result {}; registering again", airconId, code);
+            logger.debug("setAirconStat refused on {} with result {}; registering again", airconId, code);
             ok = register(AccountMode.V2, accountFallback);
         }
         if (ok) {
             return true;
         }
-        logger.warn("Registration refused on {}; sending writes with operatorId \"aws\"", airconId);
+        logger.debug("Registration refused on {}; sending writes with operatorId \"aws\"", airconId);
         setAccountMode(AccountMode.AWS, true);
         return true;
     }
@@ -527,13 +498,5 @@ public class WfracDevice {
 
     private static String nz(@Nullable String s) {
         return s == null ? "" : s;
-    }
-
-    private static double parseDouble(@Nullable String s, double dflt) {
-        try {
-            return s == null ? dflt : Double.parseDouble(s);
-        } catch (NumberFormatException e) {
-            return dflt;
-        }
     }
 }

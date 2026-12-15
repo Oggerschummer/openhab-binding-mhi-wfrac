@@ -12,7 +12,11 @@ import java.util.List;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
-/** Simulates one WF-RAC module: account formats V1/V2/aws, state, legacy byte 12. */
+/**
+ * Simulates one WF-RAC module: account formats V1/V2/aws, state, legacy byte 12.
+ *
+ * @author Thomas May - Initial contribution
+ */
 class FakeUnit implements WfracTransport {
     static final String MAC = "AABBCCFFFFFF";
 

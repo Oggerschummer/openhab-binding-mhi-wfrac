@@ -29,7 +29,12 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-/** The default translation file matches the XML descriptors and holds every status text key the code uses. */
+/**
+ * The default translation file matches the XML descriptors and holds every status and discovery text key the code
+ * uses; every language file has the same keys.
+ *
+ * @author Thomas May - Initial contribution
+ */
 class I18nTest {
     private static final Path OH_INF = Path.of("src/main/resources/OH-INF");
     private static final String B = "mhi-wfrac";
@@ -110,15 +115,15 @@ class I18nTest {
             assertEquals(e.getValue(), p.getProperty(e.getKey()), "translation of " + e.getKey());
         }
         for (String key : p.stringPropertyNames()) {
-            assertTrue(expected.containsKey(key) || key.startsWith("offline.") || key.startsWith("online."),
-                    "unused key " + key);
+            assertTrue(expected.containsKey(key) || key.startsWith("offline.") || key.startsWith("online.")
+                    || key.startsWith("discovery."), "unused key " + key);
         }
     }
 
     @Test
     void statusTextKeysExist() throws Exception {
         Properties p = translations();
-        Pattern use = Pattern.compile("\"(?:@text/)?((?:offline|online)\\.[a-z0-9.-]+)\"");
+        Pattern use = Pattern.compile("\"(?:@text/)?((?:offline|online|discovery)\\.[a-z0-9.-]+)");
         int found = 0;
         try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
             for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
@@ -129,7 +134,7 @@ class I18nTest {
                 }
             }
         }
-        assertEquals(5, found, "status text keys used in the code");
+        assertEquals(4, found, "status and discovery text keys used in the code");
     }
 
     @Test

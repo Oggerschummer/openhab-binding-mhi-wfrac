@@ -2,21 +2,63 @@
 
 Versioning: `MAJOR.MINOR.PATCH`.
 
-## Unreleased
+## 2.0.0 – 2026-12-15
+
+### Breaking changes compared to 1.3.0
+
+Before updating, delete the things of 1.x with 1.x still installed, then add the units again from
+the inbox and relink the items; see *Updating from 1.x* in the README.
+
+- **No bridge any more.** The WF-RAC bridge (`mhi-wfrac:bridge`) is gone; air conditioners are
+  standalone things. Things of 1.x are not taken over: they have to be deleted and added again.
+- **New thing UIDs:** `mhi-wfrac:aircon:<bridge>:<mac>` becomes `mhi-wfrac:aircon:<mac>`, so the
+  channel UIDs change too. Items have to be linked again; the channel IDs themselves stay.
+- **No network scan.** Units are found only by their mDNS announcements, so only in openHAB's own
+  network. Units elsewhere, or whose announcements have stopped, are added by hand (MAC address as
+  thing ID, IP address as *Host*). The bridge settings `useMdns`, `followIpChanges`, `scanSubnets`,
+  `backgroundScan`, `scanPort` and `connectTimeout` are gone.
+- **Channel *Energy Total* (`energy-total`) removed.** Its counter is not carried over.
+- **Channel *Raw Data* (`raw`) removed** (its content is logged at `TRACE` instead).
+- **Refresh Interval and Timeout per thing only:** there are no bridge values to inherit; empty
+  means the defaults 30 s and 10 s.
+- **Thing properties:** `accountMode`, `operatorId`, the energy counter and the other registration
+  data are no longer thing properties (they are kept in openHAB's storage). Only vendor, model,
+  firmware and MAC address are shown.
+- **`.things` files:** the `Bridge … { Thing aircon … }` syntax no longer works; use one
+  `Thing mhi-wfrac:aircon:<mac> … [ host="…" ]` line per unit.
+- **Logging:** messages that were logged at `INFO` or `WARN` (registration, firmware changes,
+  refused commands) are now at `DEBUG`.
+- **Inbox:** units are listed as `WF-RAC Air Conditioner (<MAC address>)` instead of `WF-RAC <ip>`.
 
 ### Added
+- Discovery through openHAB's own mDNS discovery: units appear in the inbox as
+  `WF-RAC Air Conditioner (<MAC address>)` without a bridge. The MAC address is the thing ID
+  (`mhi-wfrac:aircon:<mac>`), so a unit that comes back with a new IP address updates the
+  *Host* of its thing.
+- Status text "Module not reachable: …" when a unit misses 3 updates (translated).
 - Trademark disclaimer in the README.
 - Known limitation in the README: modules whose mDNS announcements stop, and how to fix it.
 
 ### Changed
+- Module I/O runs on virtual threads instead of openHAB's shared thread pool; a poll is skipped
+  while the previous one still runs.
+- Registration data (operator ID, account management, firmware) is kept in openHAB's storage
+  instead of the thing properties, and removed with the thing. Things from `.things` files keep
+  it across restarts.
+- *Refresh Interval* and *Timeout* are set per thing (defaults 30 s and 10 s).
+- Log messages are at `DEBUG` (and `TRACE`); the binding no longer logs at `INFO` or `WARN`.
+- Shorter add-on description; status texts start with a capital letter.
 - The binding moved from the `openhab-binding-mhi-wfrac/` folder of
   [mqtt4mhi](https://github.com/Oggerschummer/mqtt4mhi) to its own repository, with its history.
   Releases 1.0.0 to 1.3.0 are available here, with the same jars.
 
 ### Removed
+- WF-RAC bridge (`mhi-wfrac:bridge`), the network scan and the bridge's own mDNS listener.
+  Units in another network are added by hand (MAC address as thing ID, IP address as *Host*).
+- Channel *Energy Total* (`energy-total`). Items linked to it get no more updates.
 - Channel *Raw Data* (`raw`). Its content (module answer, decoded state block, account handling,
   last command) is now logged at level `TRACE` instead: `log:set TRACE org.openhab.binding.mhiwfrac`.
-  **When upgrading:** items linked to this channel get no more updates; remove their links.
+  Items linked to this channel get no more updates; remove their links.
 
 ## 1.3.0 – 2026-12-12
 

@@ -27,6 +27,8 @@ import com.google.gson.JsonObject;
  *       operatorId (and accountId), setAirconStat additionally "opemode": 0. Reads stay V1.
  * AWS:  setAirconStat with operatorId "aws" (units that take no account).
  * </pre>
+ *
+ * @author Thomas May - Initial contribution
  */
 @NonNullByDefault
 public class WfracClient {
@@ -58,7 +60,7 @@ public class WfracClient {
     AccountMode effectiveMode(@Nullable AccountMode requested) {
         AccountMode mode = requested != null ? requested : accountMode;
         if (mode == AccountMode.V2 && mac.isEmpty()) {
-            logger.warn("Account management V2 requested but MAC unknown; sending V1 format");
+            logger.debug("Account management V2 requested but MAC unknown; sending V1 format");
             return AccountMode.V1;
         }
         return mode;
@@ -147,7 +149,7 @@ public class WfracClient {
         }
         AccountMode other = first == AccountMode.V2 ? AccountMode.V1 : AccountMode.V2;
         if (other == AccountMode.V2 && mac.isEmpty()) {
-            logger.warn("Registration refused with result {}; MAC unknown, cannot try V2", result);
+            logger.debug("Registration refused with result {}; MAC unknown, cannot try V2", result);
             return new Registration(result, first, false);
         }
         logger.debug("Registration as {} refused with result {}; trying {} once", first.id(), result, other.id());

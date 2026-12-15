@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.cert.X509Certificate;
 import java.util.Locale;
+import java.util.concurrent.locks.ReentrantLock;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
@@ -37,6 +38,11 @@ import com.google.gson.JsonParser;
  * The module uses a self-signed certificate on a bare IP address. Certificate and host name checks
  * are therefore skipped for these connections only (own SSL context, not the JVM default).
  * Requests are serialised and spaced by at least 1 s, as the module handles one request at a time.
+ *
+ * The calls block (and wait for the spacing). The binding makes them on virtual threads; a {@link ReentrantLock}
+ * rather than {@code synchronized} lets a waiting virtual thread release its carrier thread.
+ *
+ * @author Thomas May - Initial contribution
  */
 @NonNullByDefault
 public class HttpWfracTransport implements WfracTransport {
@@ -46,7 +52,7 @@ public class HttpWfracTransport implements WfracTransport {
     private final Logger logger = LoggerFactory.getLogger(HttpWfracTransport.class);
     private final String host;
     private final int port;
-    private final Object lock = new Object();
+    private final ReentrantLock lock = new ReentrantLock();
     private volatile @Nullable String protocol; // learned: "https" or "http"
     private long nextRequestAt;
 
@@ -59,11 +65,12 @@ public class HttpWfracTransport implements WfracTransport {
 
     @Override
     public JsonObject post(String command, JsonObject body, int timeoutMs) throws IOException {
-        synchronized (lock) {
+        lock.lock();
+        try {
             long wait = nextRequestAt - System.currentTimeMillis();
             if (wait > 0) {
                 try {
-                    Thread.sleep(wait);
+                    Thread.sleep(wait); // on a virtual thread: frees the carrier thread meanwhile
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new IOException("interrupted");
@@ -74,6 +81,8 @@ public class HttpWfracTransport implements WfracTransport {
             } finally {
                 nextRequestAt = Math.max(nextRequestAt, System.currentTimeMillis() + MIN_SPACING_MS);
             }
+        } finally {
+            lock.unlock();
         }
     }
 
