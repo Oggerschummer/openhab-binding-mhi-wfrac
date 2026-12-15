@@ -166,6 +166,14 @@ delete the thing and add it again from the inbox: item links stay, but *Energy T
 
 - Not every module firmware has been tested with Java's encryption; if the secure
   connection fails, the binding falls back to an unencrypted one.
+- The mDNS announcements of a module can stop after a while, as the module's firmware goes
+  stale. This is not caused by the binding; it appears to be a bug in the module firmware.
+  With mDNS, the unit is then not discovered any more, and a new IP address is not
+  followed. Control is not affected: channels keep working, and changes made with the app or
+  the remote control still show up. A short power cut of the indoor unit restarts the module
+  and brings its announcements back. Alternatively, switch off *Use mDNS Announcements for
+  Discovery* on the bridge: the network scan finds the unit without its announcements. A fixed
+  IP address for each module (DHCP reservation) also avoids the address problem.
 
 ## Acknowledgements
 

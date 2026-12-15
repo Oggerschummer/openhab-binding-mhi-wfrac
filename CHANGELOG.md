@@ -6,6 +6,7 @@ Versioning: `MAJOR.MINOR.PATCH`.
 
 ### Added
 - Trademark disclaimer in the README.
+- Known limitation in the README: modules whose mDNS announcements stop, and how to fix it.
 
 ### Changed
 - The binding moved from the `openhab-binding-mhi-wfrac/` folder of
