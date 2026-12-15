@@ -52,7 +52,7 @@ codec test vectors in `src/test/resources/vectors.json`. The vectors were genera
 mqtt4mhi's Python codec (`tools/gen_vectors.py` in that repository) and are kept here as a
 fixed reference: the Java codec must reproduce them exactly.
 
-GitHub Actions builds and tests the binding against openHAB 5.2.5 and 5.3.0.M6 and keeps the
+GitHub Actions builds and tests the binding against openHAB 5.2.5 and 5.3.0.M7 and keeps the
 5.2.5 jar as artifact `mhi-wfrac-binding`.
 
 **Testing a running openHAB without units:** mqtt4mhi's `tools/fake_unit_server.py` serves
@@ -67,7 +67,7 @@ JDK, point Maven at JDK 21 with `JAVA_HOME`).
 
 ```bash
 mvn verify                             # build + tests -> target/org.openhab.binding.mhiwfrac-<version>.jar
-mvn verify -Dohc.version=5.3.0.M6      # compile and test against another openHAB core version
+mvn verify -Dohc.version=5.3.0.M7      # compile and test against another openHAB core version
 mvn spotless:apply                     # reformat to the openHAB code style (the build checks it)
 ```
 

@@ -8,7 +8,7 @@
     Built with openHAB's official add-on parent POM (same compiler with null analysis, bnd manifest
     and DS generation, Karaf feature, thing-type XML validation as bundles in openhab-addons).
     The parent's version is the openHAB release the binding is built against.
-    Another openHAB version: mvn package -Dohc.version=5.3.0.M6
+    Another openHAB version: mvn package -Dohc.version=5.3.0.M7
   -->
   <parent>
     <groupId>org.openhab.addons.bundles</groupId>
