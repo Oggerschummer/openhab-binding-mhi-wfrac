@@ -2,8 +2,6 @@
 
 # mhi-wfrac – openHAB binding
 
-[← Overview](../README.md)
-
 Controls Mitsubishi Heavy Industries air conditioners with the WF-RAC Wi-Fi module
 (Smart M-Air app) directly from openHAB – no cloud, no MQTT, no extra container.
 
@@ -16,10 +14,12 @@ Controls Mitsubishi Heavy Industries air conditioners with the WF-RAC Wi-Fi modu
 ## Download
 
 **[⬇ Download the binding jar 1.2.0](https://github.com/Oggerschummer/mqtt4mhi/releases/download/mhi-wfrac-1.2.0/org.openhab.binding.mhiwfrac-1.2.0.jar)**
-– [release notes](https://github.com/Oggerschummer/mqtt4mhi/releases/tag/mhi-wfrac-1.2.0) · [all releases](https://github.com/Oggerschummer/mqtt4mhi/releases?q=mhi-wfrac&expanded=true). No GitHub account needed.
+– [release notes](https://github.com/Oggerschummer/mqtt4mhi/releases/tag/mhi-wfrac-1.2.0) · [all releases](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases)
+(up to 1.2.0 in the [mqtt4mhi repository](https://github.com/Oggerschummer/mqtt4mhi/releases?q=mhi-wfrac&expanded=true)).
+No GitHub account needed.
 
 Development builds (before a release, GitHub login needed): newest successful run under
-[Actions → tests](https://github.com/Oggerschummer/mqtt4mhi/actions/workflows/tests.yml),
+[Actions → build](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/actions/workflows/build.yml),
 artifact `mhi-wfrac-binding` (a zip with the jar).
 
 ## How it is organised
@@ -37,7 +37,7 @@ Without a working bridge the air conditioners are offline.
 ## Install
 
 1. Get the jar (see [Download](#download)) or build it yourself
-   ([Development](../docs/development.md#building-the-binding)).
+   ([Development](docs/development.md#building)).
 2. Copy it into openHAB's `addons` folder (Docker: the volume at `/openhab/addons`).
    openHAB loads it by itself.
 3. To update, replace the jar. Keep only one version in `addons`.
@@ -52,14 +52,14 @@ Without a working bridge the air conditioners are offline.
 Units not found? mDNS only reaches units in openHAB's own network. If your units are in
 another network, or don't show up, switch off *Use mDNS Announcements for Discovery* on the
 bridge: the bridge then scans the network instead (see [Network scan](#network-scan-instead-of-mdns)).
-More: [Troubleshooting](../docs/troubleshooting.md).
+More: [Troubleshooting](docs/troubleshooting.md).
 
 ## Everyday use
 
 - **Searching again:** *Things → + → MHI WF-RAC Binding* or *Inbox → Scan*. With mDNS this
   asks the network once; new units also show up by themselves.
 - **New IP address:** the unit announces its new address and the bridge updates the thing.
-- **Using the Smart M-Air app at the same time:** fine, see [Devices and firmware](../docs/devices-and-firmware.md).
+- **Using the Smart M-Air app at the same time:** fine, see [Devices and firmware](docs/devices-and-firmware.md).
 - **Several commands at once** (e.g. a rule setting mode and temperature) are sent to the
   unit together.
 - **One bridge is enough.** Each bridge searches on its own, so a second bridge shows every
@@ -164,5 +164,5 @@ the [ioBroker protocol notes](https://forum.iobroker.net/assets/uploads/files/16
 [d4rkd0s/WF-RAC](https://github.com/d4rkd0s/WF-RAC) and
 [blues-sechseck/Mitsubishi-WF-RAC-Integration](https://github.com/blues-sechseck/Mitsubishi-WF-RAC-Integration) /
 [pywfrac](https://github.com/blues-sechseck/pywfrac) (new account management).
-The binding is a Java port of mqtt4mhi, which builds on their work; details in
-[REFERENCES.md](../REFERENCES.md).
+The binding is a Java port of [mqtt4mhi](https://github.com/Oggerschummer/mqtt4mhi), which builds on their work; details in
+[REFERENCES.md](REFERENCES.md).

@@ -1,0 +1,30 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  binding:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # openHAB core the binding is compiled and tested against; the first one builds the artifact
+        openhab: ["5.2.5", "5.3.0.M6"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build, test and verify (openHAB ${{ matrix.openhab }})
+        run: mvn -B -ntp verify -Dohc.version=${{ matrix.openhab }}
+      - uses: actions/upload-artifact@v7
+        if: matrix.openhab == '5.2.5'
+        with:
+          name: mhi-wfrac-binding
+          path: |
+            target/org.openhab.binding.mhiwfrac-*.jar
+            !target/*-sources.jar

@@ -2,6 +2,13 @@
 
 Versioning: `MAJOR.MINOR.PATCH`.
 
+## Unreleased
+
+### Changed
+- The binding moved from the `openhab-binding-mhi-wfrac/` folder of
+  [mqtt4mhi](https://github.com/Oggerschummer/mqtt4mhi) to its own repository, with its history.
+  Releases up to 1.2.0 stay in the mqtt4mhi repository.
+
 ## 1.2.0 – 2026-12-10
 
 ### Added

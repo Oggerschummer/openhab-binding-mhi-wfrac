@@ -23,7 +23,7 @@
 
   <name>openHAB Add-ons :: Bundles :: MHI WF-RAC Binding</name>
   <description>Local control of Mitsubishi Heavy Industries air conditioners with WF-RAC WiFi module (Smart M-Air). Community add-on, not part of the official openHAB distribution.</description>
-  <url>https://github.com/Oggerschummer/mqtt4mhi</url>
+  <url>https://github.com/Oggerschummer/openhab-binding-mhi-wfrac</url>
   <organization>
     <name>Oggerschummer</name>
     <url>https://github.com/Oggerschummer</url>
@@ -44,8 +44,8 @@
   </developers>
 
   <scm>
-    <connection>scm:git:https://github.com/Oggerschummer/mqtt4mhi.git</connection>
-    <url>https://github.com/Oggerschummer/mqtt4mhi</url>
+    <connection>scm:git:https://github.com/Oggerschummer/openhab-binding-mhi-wfrac.git</connection>
+    <url>https://github.com/Oggerschummer/openhab-binding-mhi-wfrac</url>
   </scm>
 
   <properties>
@@ -110,7 +110,7 @@
       <!-- MIT requires the license and the third-party notices in every copy, so in the jar too -->
       <resource>
         <targetPath>META-INF</targetPath>
-        <directory>..</directory>
+        <directory>${project.basedir}</directory>
         <includes>
           <include>LICENSE</include>
           <include>THIRD-PARTY-NOTICES.md</include>
