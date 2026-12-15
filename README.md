@@ -180,3 +180,12 @@ the [ioBroker protocol notes](https://forum.iobroker.net/assets/uploads/files/16
 [pywfrac](https://github.com/blues-sechseck/pywfrac) (new account management).
 The binding is a Java port of [mqtt4mhi](https://github.com/Oggerschummer/mqtt4mhi), which builds on their work; details in
 [REFERENCES.md](REFERENCES.md).
+
+## Trademark disclaimer
+
+Mitsubishi Heavy Industries, MHI, WF-RAC, Smart M-Air and all other product and company names
+mentioned here are trademarks™ or registered® trademarks of their respective holders. They are
+used for reference only, to name the devices this binding works with. This binding is an
+independent community project. It is not affiliated with, endorsed, sponsored or supported by
+Mitsubishi Heavy Industries, Ltd., Mitsubishi Heavy Industries Thermal Systems, Ltd. or any of
+their affiliates. No rights to their trademarks are claimed.

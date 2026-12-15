@@ -4,6 +4,9 @@ Versioning: `MAJOR.MINOR.PATCH`.
 
 ## Unreleased
 
+### Added
+- Trademark disclaimer in the README.
+
 ### Changed
 - The binding moved from the `openhab-binding-mhi-wfrac/` folder of
   [mqtt4mhi](https://github.com/Oggerschummer/mqtt4mhi) to its own repository, with its history.
