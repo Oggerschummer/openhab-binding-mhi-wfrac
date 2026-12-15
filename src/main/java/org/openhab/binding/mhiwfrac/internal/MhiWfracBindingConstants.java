@@ -46,7 +46,6 @@ public final class MhiWfracBindingConstants {
     public static final String CH_ENERGY_RUN = "energy-run";
     public static final String CH_ENERGY_TOTAL = "energy-total";
     public static final String CH_ERROR_CODE = "error-code";
-    public static final String CH_RAW = "raw";
 
     private MhiWfracBindingConstants() {
     }

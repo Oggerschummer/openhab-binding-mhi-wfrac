@@ -31,7 +31,8 @@
 - If every command is refused (result 2 or 20), check the account type
   ([Devices and firmware](devices-and-firmware.md)). Usually it fixes itself within one or
   two status updates after a firmware update.
-- Debug data: link the channel *Raw Data*.
+- Debug data: set the log level to `TRACE` (see [Logging](#logging)): every update is then
+  logged with the module's answer, the decoded state block and the last command.
 
 ## Units appear twice in the openHAB inbox
 
@@ -49,4 +50,5 @@ seconds.
 In the openHAB console: `log:set DEBUG org.openhab.binding.mhiwfrac`. `TRACE` also logs every
 request and answer.
 
-When reporting a problem, include the debug data and the firmware shown for the unit.
+When reporting a problem, include the `TRACE` log lines of an update and the firmware shown
+for the unit.

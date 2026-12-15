@@ -97,7 +97,7 @@ class MhiWfracHandlerCommandTest {
     @Test
     void readOnlyChannelsAreRejected() {
         for (String channel : new String[] { CH_INDOOR_TEMPERATURE, CH_OUTDOOR_TEMPERATURE, CH_ENERGY_RUN,
-                CH_ENERGY_TOTAL, CH_ERROR_CODE, CH_RAW }) {
+                CH_ENERGY_TOTAL, CH_ERROR_CODE }) {
             assertThrows(IllegalArgumentException.class, () -> changes(channel, new StringType("1")), channel);
         }
     }

@@ -127,7 +127,6 @@ by the binding. **Don't edit them.**
 | Energy Total `energy-total` | Number:Energy | added up by the binding (read only) |
 | Energy Run `energy-run` | Number:Energy | since the unit was last switched on (advanced, read only) |
 | Error `error-code` | String | `00` = OK, otherwise `E…` / `M…` (read only) |
-| Raw Data `raw` | String | debug data, only while linked (advanced) |
 
 On a multi-split every running indoor unit reports the energy of the whole outdoor unit.
 

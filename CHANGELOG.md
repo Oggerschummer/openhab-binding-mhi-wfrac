@@ -13,6 +13,11 @@ Versioning: `MAJOR.MINOR.PATCH`.
   [mqtt4mhi](https://github.com/Oggerschummer/mqtt4mhi) to its own repository, with its history.
   Releases 1.0.0 to 1.3.0 are available here, with the same jars.
 
+### Removed
+- Channel *Raw Data* (`raw`). Its content (module answer, decoded state block, account handling,
+  last command) is now logged at level `TRACE` instead: `log:set TRACE org.openhab.binding.mhiwfrac`.
+  **When upgrading:** items linked to this channel get no more updates; remove their links.
+
 ## 1.3.0 – 2026-12-12
 
 ### Added

@@ -259,8 +259,8 @@ public class MhiWfracHandler extends BaseThingHandler {
             updateState(CH_ENERGY_TOTAL, new QuantityType<>(r.energyTotalKwh, Units.KILOWATT_HOUR));
             updateState(CH_ERROR_CODE, new StringType(s.errorCode));
         }
-        if (isLinked(CH_RAW)) {
-            updateState(CH_RAW, new StringType(rawJson(d, r)));
+        if (logger.isTraceEnabled()) {
+            logger.trace("{}: poll result {}", thing.getUID(), debugJson(d, r));
         }
         Map<String, String> p = new HashMap<>();
         p.put(Thing.PROPERTY_VENDOR, "Mitsubishi Heavy Industries");
@@ -272,7 +272,8 @@ public class MhiWfracHandler extends BaseThingHandler {
         updateStatus(ThingStatus.ONLINE);
     }
 
-    private String rawJson(WfracDevice d, WfracDevice.PollResult r) {
+    /** Module answer, decoded state block, account handling and last command, for trace logging. */
+    private String debugJson(WfracDevice d, WfracDevice.PollResult r) {
         JsonObject o = new JsonObject();
         o.add("response", r.raw);
         String blob = WfracClient.str(WfracClient.contents(r.raw), "airconStat");

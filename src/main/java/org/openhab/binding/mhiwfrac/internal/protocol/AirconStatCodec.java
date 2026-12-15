@@ -345,7 +345,7 @@ public final class AirconStatCodec {
 
     // ── debug helpers ───────────────────────────────────────────────────────
 
-    /** Byte-level view of a state blob (for the raw debug channel). */
+    /** Byte-level view of a state blob (for trace logging). */
     public static Map<String, Object> debugBlob(String airconStatB64) {
         Map<String, Object> out = new LinkedHashMap<>();
         int[] arr;

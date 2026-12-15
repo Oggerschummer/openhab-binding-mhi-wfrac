@@ -75,7 +75,7 @@ public class WfracDevice {
     private final String timezone;
     private final int timeoutMs;
 
-    // Written under the lock; volatile because the getters are also read without it (status, raw channel).
+    // Written under the lock; volatile because the getters are also read without it (status, trace logging).
     private volatile String airconId;
     private volatile @Nullable AccountMode accountMode; // null = not determined yet
     private volatile boolean accountFallback;
@@ -149,7 +149,7 @@ public class WfracDevice {
         return byte12Legacy;
     }
 
-    /** Changes, result and blob of the last command (for the raw debug channel), or null. */
+    /** Changes, result and blob of the last command (for trace logging), or null. */
     public @Nullable JsonObject lastCommandDebug() {
         JsonObject d = lastCommandDebug;
         return d == null ? null : d.deepCopy();

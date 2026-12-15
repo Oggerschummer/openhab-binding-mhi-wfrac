@@ -65,7 +65,6 @@
 			<channel id="energy-run" typeId="energy-run"/>
 			<channel id="energy-total" typeId="energy-total"/>
 			<channel id="error-code" typeId="error-code"/>
-			<channel id="raw" typeId="raw"/>
 		</channels>
 		<representation-property>airconId</representation-property>
 		<config-description>
@@ -287,12 +286,5 @@
 		<state readOnly="true"/>
 	</channel-type>
 
-	<channel-type id="raw" advanced="true">
-		<item-type>String</item-type>
-		<label>Raw Data</label>
-		<description>Debug: last getAirconStat answer, decoded blob, account state and last command (JSON). Only updated while
-			linked.</description>
-		<state readOnly="true"/>
-	</channel-type>
 
 </thing:thing-descriptions>
