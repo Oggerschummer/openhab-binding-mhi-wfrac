@@ -14,7 +14,8 @@ handles it automatically – there is nothing to set.
 | **V2** (new) | `WF-RAC` 010/142, `WF-RAC-HTTPS` 033/222, `WCBN4612L` 054/999 | All clients share one account: the unit's own. |
 | **aws** | `WF-RAC-HTTPS` 025/200 | The unit accepts no accounts, but takes commands without one. |
 
-You can see the type per unit in the thing properties (`accountMode`).
+The binding logs the type per unit at `DEBUG` ("Registered … with account management v2"), and with
+`TRACE` in every update (`account_mode`); see [Logging](troubleshooting.md#logging).
 
 ## Firmware updates
 
@@ -32,9 +33,9 @@ deleted at all.
 
 ## When a unit gets a new IP address
 
-With mDNS (default) the unit announces its new address and the bridge updates the thing.
-With the network scan, the bridge's background scan finds it when *Follow IP Changes* is on
-(default).
+The unit announces its new address (mDNS) and openHAB updates the thing's *Host*. This needs
+the MAC address as thing ID, as for things added from the inbox. If the module's announcements
+have stopped, see [Known limitations](../README.md#known-limitations).
 
 Tip: give the units fixed addresses in your router; then nothing needs to follow.
 

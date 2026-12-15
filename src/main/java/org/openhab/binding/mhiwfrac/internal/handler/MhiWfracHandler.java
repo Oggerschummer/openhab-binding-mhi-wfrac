@@ -7,12 +7,13 @@ package org.openhab.binding.mhiwfrac.internal.handler;
 import static org.openhab.binding.mhiwfrac.internal.MhiWfracBindingConstants.*;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -21,7 +22,6 @@ import javax.measure.quantity.Temperature;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.mhiwfrac.internal.MhiWfracBridgeConfiguration;
 import org.openhab.binding.mhiwfrac.internal.MhiWfracConfiguration;
 import org.openhab.binding.mhiwfrac.internal.protocol.AccountMode;
 import org.openhab.binding.mhiwfrac.internal.protocol.AirconStatCodec;
@@ -30,7 +30,6 @@ import org.openhab.binding.mhiwfrac.internal.protocol.Changes;
 import org.openhab.binding.mhiwfrac.internal.protocol.HttpWfracTransport;
 import org.openhab.binding.mhiwfrac.internal.protocol.WfracClient;
 import org.openhab.binding.mhiwfrac.internal.protocol.WfracDevice;
-import org.openhab.core.config.core.Configuration;
 import org.openhab.core.i18n.TimeZoneProvider;
 import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.OnOffType;
@@ -38,12 +37,11 @@ import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.library.types.StringType;
 import org.openhab.core.library.unit.SIUnits;
 import org.openhab.core.library.unit.Units;
-import org.openhab.core.thing.Bridge;
+import org.openhab.core.storage.Storage;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.ThingStatusDetail;
-import org.openhab.core.thing.ThingStatusInfo;
 import org.openhab.core.thing.binding.BaseThingHandler;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.RefreshType;
@@ -61,6 +59,11 @@ import com.google.gson.JsonObject;
  *
  * Commands arriving within {@value #COMMAND_DEBOUNCE_MS} ms are combined into one setAirconStat
  * (the unit always takes a full state block).
+ *
+ * The module handles one request at a time and needs a pause between requests, so talking to it blocks. That
+ * work runs on the binding's virtual threads ({@code io}); openHAB's shared scheduler only times the jobs.
+ *
+ * @author Thomas May - Initial contribution
  */
 @NonNullByDefault
 public class MhiWfracHandler extends BaseThingHandler {
@@ -68,73 +71,46 @@ public class MhiWfracHandler extends BaseThingHandler {
 
     private final Logger logger = LoggerFactory.getLogger(MhiWfracHandler.class);
     private final TimeZoneProvider timeZoneProvider;
+    private final Storage<String> storage;
+    private final Executor io;
     private final Gson gson = new GsonBuilder().disableHtmlEscaping().create();
     private final Object pendingLock = new Object();
-    /** A REFRESH poll is queued (REFRESH commands for all linked channels arrive at once). */
-    private final AtomicBoolean refreshQueued = new AtomicBoolean();
+    /**
+     * A poll is running. Further polls are skipped meanwhile: REFRESH commands for all linked channels arrive at
+     * once, and a slow unit must not pile up polls.
+     */
+    private final AtomicBoolean polling = new AtomicBoolean();
 
     private volatile @Nullable WfracDevice device;
     private volatile @Nullable ScheduledFuture<?> pollJob;
     /**
-     * Set by {@link #dispose()}: a {@link #restart()} that arrives late (from the bridge or an IP change)
-     * must not start polling again.
+     * Set by {@link #dispose()}: work that arrives late (a queued command or REFRESH) must not start polling
+     * again.
      */
     private volatile boolean disposed;
     private @Nullable ScheduledFuture<?> commandJob;
     private @Nullable Changes pending;
 
-    public MhiWfracHandler(Thing thing, TimeZoneProvider timeZoneProvider) {
+    public MhiWfracHandler(Thing thing, TimeZoneProvider timeZoneProvider, Storage<String> storage, Executor io) {
         super(thing);
         this.timeZoneProvider = timeZoneProvider;
+        this.storage = storage;
+        this.io = io;
     }
 
     @Override
     public void initialize() {
         disposed = false;
         updateStatus(ThingStatus.UNKNOWN);
-        // restart, not start: once UNKNOWN is set, the bridge may already have started polling
-        // (bridgeStatusChanged); a plain start would leave that job running beside the new one
-        restart();
+        // a configuration change calls dispose() and initialize(); stop() makes sure only one poll job runs
+        stop();
+        start();
     }
 
     @Override
     public void dispose() {
         disposed = true;
         stop();
-    }
-
-    @Override
-    public void bridgeStatusChanged(ThingStatusInfo bridgeStatusInfo) {
-        if (bridgeStatusInfo.getStatus() == ThingStatus.ONLINE) {
-            restart();
-        } else {
-            stop();
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.BRIDGE_OFFLINE);
-        }
-    }
-
-    /** Re-reads configuration and bridge settings and starts again. */
-    synchronized void restart() {
-        stop();
-        start();
-    }
-
-    /**
-     * Called by the bridge when the scan finds this unit at another address.
-     *
-     * @return true if the address changed
-     */
-    synchronized boolean followAddress(String host, int port) {
-        MhiWfracConfiguration cfg = getConfigAs(MhiWfracConfiguration.class);
-        if (host.equals(cfg.host.trim()) && port == cfg.port) {
-            return false;
-        }
-        Configuration c = editConfiguration();
-        c.put(CONFIG_HOST, host);
-        c.put(CONFIG_PORT, BigDecimal.valueOf(port));
-        updateConfiguration(c);
-        restart();
-        return true;
     }
 
     private synchronized void start() {
@@ -147,37 +123,24 @@ public class MhiWfracHandler extends BaseThingHandler {
                     "@text/offline.conf-error-host-missing");
             return;
         }
-        Bridge bridge = getBridge();
-        if (bridge == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
-                    "@text/offline.conf-error-no-bridge");
-            return;
-        }
-        if (!(bridge.getHandler() instanceof MhiWfracBridgeHandler bridgeHandler)
-                || bridge.getStatus() != ThingStatus.ONLINE) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.BRIDGE_OFFLINE);
-            return;
-        }
-        MhiWfracBridgeConfiguration defaults = bridgeHandler.getBridgeConfig();
-        Integer ownRefresh = cfg.refreshInterval;
-        Integer ownTimeout = cfg.timeout;
-        int refresh = Math.max(10, ownRefresh != null ? ownRefresh : defaults.refreshInterval);
-        int timeoutMs = Math.max(2, ownTimeout != null ? ownTimeout : defaults.timeout) * 1000;
+        int refresh = Math.max(10, cfg.refreshInterval);
+        int timeoutMs = Math.max(2, cfg.timeout) * 1000;
+        StorageStore store = new StorageStore();
         String operatorId = cfg.operatorId.trim();
         if (!operatorId.isEmpty()) {
-            updateProperty(WfracDevice.K_OPERATOR_ID, operatorId); // configured ID wins
+            store.put(Map.of(WfracDevice.K_OPERATOR_ID, operatorId)); // configured ID wins
         } else {
-            operatorId = thing.getProperties().getOrDefault(WfracDevice.K_OPERATOR_ID, "");
+            operatorId = nz(store.get(WfracDevice.K_OPERATOR_ID));
         }
         if (operatorId.isEmpty()) {
-            // Derived from the thing UID: stable across restarts even where properties are not persisted.
-            operatorId = UUID.nameUUIDFromBytes(("mhi-wfrac:" + thing.getUID()).getBytes(StandardCharsets.UTF_8))
+            // Derived from the thing UID: the same name after the stored data was lost.
+            operatorId = UUID.nameUUIDFromBytes(("mhiwfrac:" + thing.getUID()).getBytes(StandardCharsets.UTF_8))
                     .toString();
         }
-        String airconId = thing.getProperties().getOrDefault(WfracDevice.K_AIRCON_ID, "");
-        device = new WfracDevice(new HttpWfracTransport(cfg.host.trim(), cfg.port), new PropertyStore(), airconId,
-                operatorId, timeoutMs, timeZoneProvider.getTimeZone().getId());
-        pollJob = scheduler.scheduleWithFixedDelay(this::pollCycle, 0, refresh, TimeUnit.SECONDS);
+        String airconId = nz(store.get(WfracDevice.K_AIRCON_ID));
+        device = new WfracDevice(new HttpWfracTransport(cfg.host.trim(), cfg.port), store, airconId, operatorId,
+                timeoutMs, timeZoneProvider.getTimeZone().getId());
+        pollJob = scheduler.scheduleWithFixedDelay(() -> runIo(this::pollCycle), 0, refresh, TimeUnit.SECONDS);
     }
 
     private synchronized void stop() {
@@ -200,19 +163,29 @@ public class MhiWfracHandler extends BaseThingHandler {
     @Override
     public void handleRemoval() {
         WfracDevice d = device;
-        scheduler.execute(() -> {
+        runIo(() -> {
             if (d != null && d.isEnrolled()) {
                 d.deregister();
             }
+            new StorageStore().clear();
             updateStatus(ThingStatus.REMOVED);
         });
     }
 
     // ── polling ───────────────────────────────────────────────────────────────
 
+    /** Runs blocking work on a virtual thread. */
+    private void runIo(Runnable task) {
+        try {
+            io.execute(task);
+        } catch (RejectedExecutionException e) {
+            logger.debug("{}: binding stopped, work dropped", thing.getUID());
+        }
+    }
+
     private void pollCycle() {
         WfracDevice d = device;
-        if (d == null) {
+        if (d == null || !polling.compareAndSet(false, true)) {
             return;
         }
         try {
@@ -222,6 +195,8 @@ public class MhiWfracHandler extends BaseThingHandler {
             publish(d, d.poll());
         } catch (IOException | RuntimeException e) {
             handleFailure(d, e);
+        } finally {
+            polling.set(false);
         }
     }
 
@@ -233,7 +208,8 @@ public class MhiWfracHandler extends BaseThingHandler {
             updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
                     statusText("offline.comm-error-enrolment-failed", e.getMessage()));
         } else if (d.consecutiveFailures() >= WfracDevice.UNREACHABLE_POLLS) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
+                    statusText("offline.comm-error-unreachable", e.getMessage()));
         }
         logger.debug("{}: poll failed ({} in a row): {}", thing.getUID(), d.consecutiveFailures(), e.toString());
     }
@@ -256,7 +232,6 @@ public class MhiWfracHandler extends BaseThingHandler {
             updateState(CH_OUTDOOR_TEMPERATURE, temperature(s.outdoorTemperature));
             Double run = s.energyRunKwh;
             updateState(CH_ENERGY_RUN, run == null ? UnDefType.UNDEF : new QuantityType<>(run, Units.KILOWATT_HOUR));
-            updateState(CH_ENERGY_TOTAL, new QuantityType<>(r.energyTotalKwh, Units.KILOWATT_HOUR));
             updateState(CH_ERROR_CODE, new StringType(s.errorCode));
         }
         if (logger.isTraceEnabled()) {
@@ -309,19 +284,14 @@ public class MhiWfracHandler extends BaseThingHandler {
     @Override
     public void handleCommand(ChannelUID channelUID, Command command) {
         if (command instanceof RefreshType) {
-            if (refreshQueued.compareAndSet(false, true)) {
-                scheduler.execute(() -> {
-                    refreshQueued.set(false);
-                    pollCycle();
-                });
-            }
+            runIo(this::pollCycle);
             return;
         }
         Changes c = new Changes();
         try {
             toChanges(channelUID.getId(), command, c);
         } catch (IllegalArgumentException e) {
-            logger.warn("{}: command {} on {} rejected: {}", thing.getUID(), command, channelUID.getId(),
+            logger.debug("{}: command {} on {} rejected: {}", thing.getUID(), command, channelUID.getId(),
                     e.getMessage());
             return;
         }
@@ -337,7 +307,8 @@ public class MhiWfracHandler extends BaseThingHandler {
             }
             ScheduledFuture<?> cmd = commandJob;
             if (cmd == null || cmd.isDone()) {
-                commandJob = scheduler.schedule(this::flushCommands, COMMAND_DEBOUNCE_MS, TimeUnit.MILLISECONDS);
+                commandJob = scheduler.schedule(() -> runIo(this::flushCommands), COMMAND_DEBOUNCE_MS,
+                        TimeUnit.MILLISECONDS);
             }
         }
     }
@@ -353,17 +324,17 @@ public class MhiWfracHandler extends BaseThingHandler {
             return;
         }
         if (d == null) {
-            logger.warn("{}: not running (offline or starting), command {} dropped", thing.getUID(), c);
+            logger.debug("{}: not running (offline or starting), command {} dropped", thing.getUID(), c);
             return;
         }
         if (!d.isEnrolled()) {
-            logger.warn("{}: not enrolled yet, command {} dropped", thing.getUID(), c);
+            logger.debug("{}: not enrolled yet, command {} dropped", thing.getUID(), c);
             return;
         }
         try {
             publish(d, d.apply(c));
         } catch (IOException | RuntimeException e) {
-            logger.warn("{}: command {} failed: {}", thing.getUID(), c, e.getMessage());
+            logger.debug("{}: command {} failed: {}", thing.getUID(), c, e.getMessage());
             handleFailure(d, e);
         }
     }
@@ -422,22 +393,40 @@ public class MhiWfracHandler extends BaseThingHandler {
         }
         double t = AirconStatCodec.setpoint(value);
         if (t != Math.rint(value * 2) / 2) {
-            LoggerFactory.getLogger(MhiWfracHandler.class).warn("Setpoint {} out of range, using {}", value, t);
+            LoggerFactory.getLogger(MhiWfracHandler.class).debug("Setpoint {} out of range, using {}", value, t);
         }
         return t;
     }
 
-    // ── persistence via thing properties ─────────────────────────────────────
+    private static String nz(@Nullable String s) {
+        return s == null ? "" : s;
+    }
 
-    private final class PropertyStore implements WfracDevice.Store {
+    // ── persistence via the storage service ──────────────────────────────────
+
+    /**
+     * The device data of this thing in the binding's storage, under keys prefixed with the thing UID. The MAC
+     * address is also shown as thing property (the representation property).
+     */
+    private final class StorageStore implements WfracDevice.Store {
+        private final String prefix = thing.getUID().getAsString() + ".";
+
         @Override
         public @Nullable String get(String key) {
-            return thing.getProperties().get(key);
+            return storage.get(prefix + key);
         }
 
         @Override
         public void put(Map<String, String> values) {
-            updateProperties(values);
+            values.forEach((k, v) -> storage.put(prefix + k, v));
+            String mac = values.get(WfracDevice.K_MAC);
+            if (mac != null && !mac.isEmpty()) {
+                updateProperty(Thing.PROPERTY_MAC_ADDRESS, mac);
+            }
+        }
+
+        void clear() {
+            WfracDevice.STORE_KEYS.forEach(k -> storage.remove(prefix + k));
         }
     }
 }

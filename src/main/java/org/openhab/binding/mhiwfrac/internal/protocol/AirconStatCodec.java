@@ -1,10 +1,6 @@
 /*
  * mhi-wfrac openHAB binding. Ported from mqtt4mhi (wfrac.py 2.1.2).
  * SPDX-License-Identifier: MIT (see LICENSE in the repository root)
- *
- * The temperature lookup tables, the CRC and the airconStat encoding are derived from
- * jeatheak/Mitsubishi-WF-RAC-Integration (MIT, Copyright (c) 2022 jeatheak, (c) 2026 blues-sechseck);
- * see THIRD-PARTY-NOTICES.md in the repository root.
  */
 package org.openhab.binding.mhiwfrac.internal.protocol;
 
@@ -36,6 +32,12 @@ import org.eclipse.jdt.annotation.Nullable;
  *   80 10 xx --  outdoor temp, xx indexes OUTDOOR_TEMP
  *   94 10 lo hi  electric value, (hi &lt;&lt; 8 | lo) * 0.25 kWh
  * </pre>
+ *
+ * The temperature tables, the CRC16-CCITT and the encoding and decoding are derived from {@code rac_parser.py} of
+ * Mitsubishi-WF-RAC-Integration (MIT licence, Copyright (c) 2022 jeatheak, Copyright (c) 2026 blues-sechseck); see
+ * THIRD-PARTY-NOTICES.md.
+ *
+ * @author Thomas May - Initial contribution
  */
 @NonNullByDefault
 public final class AirconStatCodec {
@@ -345,7 +347,7 @@ public final class AirconStatCodec {
 
     // ── debug helpers ───────────────────────────────────────────────────────
 
-    /** Byte-level view of a state blob (for trace logging). */
+    /** Byte-level view of a state blob (for the raw debug channel). */
     public static Map<String, Object> debugBlob(String airconStatB64) {
         Map<String, Object> out = new LinkedHashMap<>();
         int[] arr;

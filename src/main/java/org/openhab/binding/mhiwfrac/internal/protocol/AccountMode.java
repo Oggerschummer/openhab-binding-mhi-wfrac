@@ -17,6 +17,8 @@ import org.eclipse.jdt.annotation.Nullable;
  * <li>{@code AWS}: unit takes no registration at all (WF-RAC-HTTPS 025/200); writes use
  * operatorId "aws".</li>
  * </ul>
+ *
+ * @author Thomas May - Initial contribution
  */
 @NonNullByDefault
 public enum AccountMode {

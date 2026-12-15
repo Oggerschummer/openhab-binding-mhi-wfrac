@@ -19,7 +19,11 @@ import org.openhab.core.library.unit.ImperialUnits;
 import org.openhab.core.library.unit.SIUnits;
 import org.openhab.core.types.Command;
 
-/** Commands on the channels become the right {@link Changes}; invalid commands are rejected. */
+/**
+ * Commands on the channels become the right {@link Changes}; invalid commands are rejected.
+ *
+ * @author Thomas May - Initial contribution
+ */
 class MhiWfracHandlerCommandTest {
 
     private static Changes changes(String channel, Command command) {
@@ -97,7 +101,7 @@ class MhiWfracHandlerCommandTest {
     @Test
     void readOnlyChannelsAreRejected() {
         for (String channel : new String[] { CH_INDOOR_TEMPERATURE, CH_OUTDOOR_TEMPERATURE, CH_ENERGY_RUN,
-                CH_ENERGY_TOTAL, CH_ERROR_CODE }) {
+                CH_ERROR_CODE }) {
             assertThrows(IllegalArgumentException.class, () -> changes(channel, new StringType("1")), channel);
         }
     }

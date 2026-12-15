@@ -28,7 +28,7 @@ sources below through it.
 
 | # | Source | Role |
 |---|--------|------|
-| 8 | [openHAB core 5.2.x](https://github.com/openhab/openhab-core) — *EPL-2.0* | APIs the binding compiles against (thing handlers, bridge, discovery, inbox, storage, mDNS). |
+| 8 | [openHAB core 5.2.x](https://github.com/openhab/openhab-core) — *EPL-2.0* | APIs the binding compiles against (thing handlers, mDNS discovery, storage). |
 | 9 | [openHAB add-ons parent POM](https://github.com/openhab/openhab-addons) — *EPL-2.0* | Build (`org.openhab.addons.reactor.bundles`) and the static code analysis rules in `tools/static-code-analysis/`. |
 | 10 | [Gson](https://github.com/google/gson) — *Apache-2.0* | JSON handling (provided by openHAB at runtime). |
 

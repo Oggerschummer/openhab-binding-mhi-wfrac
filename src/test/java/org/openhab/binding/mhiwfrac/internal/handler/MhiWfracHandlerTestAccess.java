@@ -4,7 +4,11 @@
  */
 package org.openhab.binding.mhiwfrac.internal.handler;
 
-/** Gives tests in other packages access to package-private helpers of the handler. */
+/**
+ * Gives tests in other packages access to package-private helpers of the handler.
+ *
+ * @author Thomas May - Initial contribution
+ */
 public final class MhiWfracHandlerTestAccess {
     private MhiWfracHandlerTestAccess() {
     }

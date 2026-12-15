@@ -7,7 +7,11 @@ package org.openhab.binding.mhiwfrac.internal.protocol;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
-/** Decoded unit state (one getAirconStat answer) or the full set of values for a command. */
+/**
+ * Decoded unit state (one getAirconStat answer) or the full set of values for a command.
+ *
+ * @author Thomas May - Initial contribution
+ */
 @NonNullByDefault
 public final class AirconState {
     public static final String[] MODES = { "auto", "cool", "heat", "dry", "fan_only" };
