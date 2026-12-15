@@ -2,7 +2,7 @@
 
 Versioning: `MAJOR.MINOR.PATCH`.
 
-## Unreleased (2.0.0)
+## 2.0.0 – 2026-12-15
 
 ### Breaking changes compared to 1.3.0
 
