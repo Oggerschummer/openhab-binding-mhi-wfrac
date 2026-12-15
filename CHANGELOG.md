@@ -7,7 +7,17 @@ Versioning: `MAJOR.MINOR.PATCH`.
 ### Changed
 - The binding moved from the `openhab-binding-mhi-wfrac/` folder of
   [mqtt4mhi](https://github.com/Oggerschummer/mqtt4mhi) to its own repository, with its history.
-  Releases up to 1.2.0 stay in the mqtt4mhi repository.
+  Releases 1.0.0 to 1.3.0 are available here too; they stay in the mqtt4mhi repository as well.
+
+## 1.3.0 – 2026-12-12
+
+### Added
+- Translations into 27 languages (Portuguese also as Brazilian Portuguese): labels, descriptions and
+  options of things, channels and settings, and the OFFLINE status texts. English and German are
+  reviewed by a native speaker, the others are not yet.
+- The bridge shows how many of its air conditioners wait in the inbox next to ONLINE
+  ("New in inbox: 2"); with none waiting it shows no text. Ignored entries do not count.
+- Tests: every language file has the keys and placeholders of the English file; inbox count.
 
 ## 1.2.0 – 2026-12-10
 

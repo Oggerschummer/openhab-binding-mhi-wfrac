@@ -37,6 +37,13 @@
 
 Each WF-RAC bridge searches on its own. Keep only one bridge.
 
+## A removed unit does not show up in the inbox again
+
+With mDNS (default), the binding only hears a unit when it announces itself, e.g. after a power
+cut or a new IP address. Removing a thing does not make the unit announce itself. Start
+*Inbox → Scan* (or save the bridge): the bridge asks the network and the unit appears within
+seconds.
+
 ## Logging
 
 In the openHAB console: `log:set DEBUG org.openhab.binding.mhiwfrac`. `TRACE` also logs every

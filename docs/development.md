@@ -10,7 +10,7 @@ WF-RAC units ⇄ openHAB (WF-RAC bridge + aircon things)
 
 The binding started as a Java port of [mqtt4mhi](https://github.com/Oggerschummer/mqtt4mhi)
 (`mqtt4mhi/wfrac.py` and the account handling in `mqtt4mhi/bridge.py`). Its history up to
-1.2.0 was moved here from the `openhab-binding-mhi-wfrac/` folder of that repository.
+1.3.0 was moved here from the `openhab-binding-mhi-wfrac/` folder of that repository.
 
 | Package | Content |
 |---|---|
@@ -25,6 +25,17 @@ The binding started as a Java port of [mqtt4mhi](https://github.com/Oggerschumme
 - Operator ID (V1): derived from the thing UID unless set; account state, firmware and
   energy counter are kept in the thing properties.
 - The time zone sent on registration is openHAB's regional setting.
+
+### Translations
+
+`src/main/resources/OH-INF/i18n/`: `mhi-wfrac.properties` is the English base and must match
+`thing-types.xml` and `addon.xml`; `mhi-wfrac_<language>.properties` holds one file per language
+(UTF-8, same keys). Status texts use the keys `offline.*` and `online.*` with `{0}` for the value.
+To correct a language, edit its file; to add one, copy the English file and translate the values,
+never the keys. Channel IDs, option values and parameter names stay English. `I18nTest` checks
+that every file has exactly the keys and placeholders of the English file, that the list of
+languages matches, and that texts with `{0}` contain no single straight quote (MessageFormat
+would drop the rest of the text).
 
 ### Protocol in short
 
@@ -82,8 +93,8 @@ The parent's version is the openHAB release the binding is built against by defa
    match that version.
 4. Update the marketplace post (changelog and jar link).
 
-Release downloads stay until the release is deleted. Releases up to 1.2.0 are in the
-[mqtt4mhi repository](https://github.com/Oggerschummer/mqtt4mhi/releases?q=mhi-wfrac&expanded=true).
+Release downloads stay until the release is deleted. Releases 1.0.0 to 1.3.0 were made in the
+[mqtt4mhi repository](https://github.com/Oggerschummer/mqtt4mhi/releases?q=mhi-wfrac&expanded=true) and copied here with the same jars.
 Every push also builds the jar as a CI artifact `mhi-wfrac-binding` (logged-in users only,
 kept 90 days).
 
