@@ -10,6 +10,7 @@ Controls Mitsubishi Heavy Industries air conditioners with the WF-RAC Wi-Fi modu
 | openHAB | 5.2.x and 5.3 |
 | Binding ID | `mhi-wfrac` |
 | Version | see [`pom.xml`](pom.xml) · [CHANGELOG](CHANGELOG.md) |
+| Tested with | 3 × SRK20ZS-WF and 1 × SRK25ZS-WF on 2 × SCM40ZS-W ([details](docs/devices-and-firmware.md#tested-units)) |
 
 ## Download
 
