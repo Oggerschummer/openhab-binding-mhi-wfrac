@@ -2,6 +2,15 @@
 
 [← Binding](../README.md)
 
+## Tested units
+
+| Indoor units | Outdoor units | Module firmware | Account type |
+|---|---|---|---|
+| 3 × SRK20ZS-WF, 1 × SRK25ZS-WF | 2 × SCM40ZS-W (multi-split) | `WF-RAC-HTTPS` 033/222 | V2 |
+
+These units report the thing property *Model ID* `1`. Other units with a WF-RAC module are
+expected to work as well, but have not been tested. Reports of other models are welcome.
+
 ## Accounts on the unit
 
 Before something may control a unit, it has to register with the Wi-Fi module ("account").
