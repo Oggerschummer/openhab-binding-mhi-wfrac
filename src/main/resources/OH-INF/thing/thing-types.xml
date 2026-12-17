@@ -6,7 +6,7 @@
 
 	<thing-type id="aircon">
 		<label>WF-RAC Air Conditioner</label>
-		<description>Indoor unit with WF-RAC WiFi module (local HTTPS API)</description>
+		<description>Indoor unit with WF-RAC Wi-Fi module (local HTTPS API)</description>
 		<semantic-equipment-tag>AirConditioner</semantic-equipment-tag>
 		<channels>
 			<channel id="power" typeId="power"/>

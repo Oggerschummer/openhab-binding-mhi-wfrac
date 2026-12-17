@@ -7,9 +7,11 @@ package org.openhab.binding.mhiwfrac.internal.protocol;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -33,7 +35,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * HTTPS (fallback HTTP) transport: POST {@code <proto>://<ip>:<port>/beaver/command/<cmd>}.
+ * HTTPS (fallback HTTP) transport: POST {@code <proto>://<ip>:<port>/beaver/command/<cmd>}. The protocol that
+ * answered is kept until a request fails; the next request then tries both again.
  *
  * The module uses a self-signed certificate on a bare IP address. Certificate and host name checks
  * are therefore skipped for these connections only (own SSL context, not the JVM default).
@@ -63,6 +66,12 @@ public class HttpWfracTransport implements WfracTransport {
         this.port = port;
     }
 
+    /** The protocol that answered last ("https" or "http"), or null when both are tried next. */
+    @Nullable
+    String protocol() {
+        return protocol;
+    }
+
     @Override
     public JsonObject post(String command, JsonObject body, int timeoutMs) throws IOException {
         lock.lock();
@@ -73,7 +82,7 @@ public class HttpWfracTransport implements WfracTransport {
                     Thread.sleep(wait); // on a virtual thread: frees the carrier thread meanwhile
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    throw new IOException("interrupted");
+                    throw new InterruptedIOException("interrupted while waiting for the module");
                 }
             }
             try {
@@ -97,10 +106,17 @@ public class HttpWfracTransport implements WfracTransport {
                 protocol = proto;
                 return result;
             } catch (IOException | RuntimeException e) {
+                if (e instanceof InterruptedIOException && !(e instanceof SocketTimeoutException)) {
+                    throw (InterruptedIOException) e; // binding stopping: no further attempt
+                }
                 logger.debug("{} {} failed: {}", proto.toUpperCase(Locale.ROOT), command, e.toString());
-                last = e instanceof IOException io ? io : new IOException(e.getMessage(), e);
+                // a timeout is a plain failure: InterruptedIOException means only "binding stopping" to the callers
+                last = e instanceof IOException io && !(e instanceof SocketTimeoutException) ? io
+                        : new IOException(e.getMessage(), e);
             }
         }
+        // the next request tries both again, e.g. after a firmware update changed the protocol
+        protocol = null;
         throw last != null ? last : new IOException("no protocol tried");
     }
 

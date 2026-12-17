@@ -18,8 +18,6 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import javax.measure.quantity.Temperature;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.mhiwfrac.internal.MhiWfracConfiguration;
@@ -88,6 +86,11 @@ public class MhiWfracHandler extends BaseThingHandler {
      * again.
      */
     private volatile boolean disposed;
+    /**
+     * Set by {@link #handleRemoval()}: nothing may be written to the storage or the thing any more, so that no
+     * data of the removed thing is left behind.
+     */
+    private volatile boolean removing;
     private @Nullable ScheduledFuture<?> commandJob;
     private @Nullable Changes pending;
 
@@ -128,7 +131,8 @@ public class MhiWfracHandler extends BaseThingHandler {
         StorageStore store = new StorageStore();
         String operatorId = cfg.operatorId.trim();
         if (!operatorId.isEmpty()) {
-            store.put(Map.of(WfracDevice.K_OPERATOR_ID, operatorId)); // configured ID wins
+            // the configured ID wins and is the binding's own
+            store.put(Map.of(WfracDevice.K_OPERATOR_ID, operatorId, WfracDevice.K_OPERATOR_BORROWED, "false"));
         } else {
             operatorId = nz(store.get(WfracDevice.K_OPERATOR_ID));
         }
@@ -162,17 +166,26 @@ public class MhiWfracHandler extends BaseThingHandler {
 
     @Override
     public void handleRemoval() {
+        removing = true;
         WfracDevice d = device;
-        runIo(() -> {
-            if (d != null && d.isEnrolled()) {
-                d.deregister();
-            }
-            new StorageStore().clear();
-            updateStatus(ThingStatus.REMOVED);
-        });
+        stop(); // no more polls; one that is running meanwhile is ignored
+        try {
+            io.execute(() -> {
+                if (d != null) {
+                    d.deregister(); // decides under the device lock, after an enrolment that is still running
+                }
+                finishRemoval();
+            });
+        } catch (RejectedExecutionException e) {
+            logger.debug("{}: binding stopped, account on the module not deleted", thing.getUID());
+            finishRemoval();
+        }
     }
 
-    // ── polling ───────────────────────────────────────────────────────────────
+    private void finishRemoval() {
+        new StorageStore().clear();
+        updateStatus(ThingStatus.REMOVED);
+    }
 
     /** Runs blocking work on a virtual thread. */
     private void runIo(Runnable task) {
@@ -279,8 +292,6 @@ public class MhiWfracHandler extends BaseThingHandler {
         return v == null ? UnDefType.UNDEF : new QuantityType<>(v, SIUnits.CELSIUS);
     }
 
-    // ── commands ──────────────────────────────────────────────────────────────
-
     @Override
     public void handleCommand(ChannelUID channelUID, Command command) {
         if (command instanceof RefreshType) {
@@ -298,6 +309,8 @@ public class MhiWfracHandler extends BaseThingHandler {
         if (c.isEmpty()) {
             return;
         }
+        // shows the value actually sent, e.g. a setpoint rounded or clamped to the unit's range
+        logger.debug("{}: command {} on {} -> {}", thing.getUID(), command, channelUID.getId(), c);
         synchronized (pendingLock) {
             Changes p = pending;
             if (p == null) {
@@ -353,14 +366,14 @@ public class MhiWfracHandler extends BaseThingHandler {
         }
     }
 
-    private static Boolean onOff(Command command) {
+    private static boolean onOff(Command command) {
         if (command instanceof OnOffType o) {
             return o == OnOffType.ON;
         }
         String v = command.toString().trim().toLowerCase(Locale.ROOT);
         return switch (v) {
-            case "on", "true", "1" -> Boolean.TRUE;
-            case "off", "false", "0" -> Boolean.FALSE;
+            case "on", "true", "1" -> true;
+            case "off", "false", "0" -> false;
             default -> throw new IllegalArgumentException("expected ON/OFF");
         };
     }
@@ -373,11 +386,10 @@ public class MhiWfracHandler extends BaseThingHandler {
         return v;
     }
 
-    @SuppressWarnings("unchecked")
-    private static Double celsius(Command command) {
+    private static double celsius(Command command) {
         double value;
         if (command instanceof QuantityType<?> q) {
-            QuantityType<Temperature> c = ((QuantityType<Temperature>) q).toUnit(SIUnits.CELSIUS);
+            QuantityType<?> c = q.toUnit(SIUnits.CELSIUS);
             if (c == null) {
                 throw new IllegalArgumentException("not a temperature: " + command);
             }
@@ -391,18 +403,12 @@ public class MhiWfracHandler extends BaseThingHandler {
                 throw new IllegalArgumentException("not a number: " + command);
             }
         }
-        double t = AirconStatCodec.setpoint(value);
-        if (t != Math.rint(value * 2) / 2) {
-            LoggerFactory.getLogger(MhiWfracHandler.class).debug("Setpoint {} out of range, using {}", value, t);
-        }
-        return t;
+        return AirconStatCodec.setpoint(value);
     }
 
     private static String nz(@Nullable String s) {
         return s == null ? "" : s;
     }
-
-    // ── persistence via the storage service ──────────────────────────────────
 
     /**
      * The device data of this thing in the binding's storage, under keys prefixed with the thing UID. The MAC
@@ -418,6 +424,9 @@ public class MhiWfracHandler extends BaseThingHandler {
 
         @Override
         public void put(Map<String, String> values) {
+            if (removing) {
+                return;
+            }
             values.forEach((k, v) -> storage.put(prefix + k, v));
             String mac = values.get(WfracDevice.K_MAC);
             if (mac != null && !mac.isEmpty()) {

@@ -7,6 +7,7 @@ package org.openhab.binding.mhiwfrac.internal.protocol;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -35,6 +36,7 @@ class HttpWfracTransportTest {
     private final List<String> requests = new CopyOnWriteArrayList<>();
     private @Nullable HttpServer server;
     private volatile int status = 200;
+    private volatile long delayMs;
     private volatile String answer = "{\"result\":0,\"contents\":{\"airconId\":\"abc\"}}";
 
     @BeforeEach
@@ -57,6 +59,13 @@ class HttpWfracTransportTest {
         String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         requests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath() + " "
                 + exchange.getRequestHeaders().getFirst("Content-Type") + " " + body);
+        if (delayMs > 0) {
+            try {
+                Thread.sleep(delayMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         byte[] out = answer.getBytes(StandardCharsets.UTF_8);
         exchange.sendResponseHeaders(status, out.length);
         try (OutputStream os = exchange.getResponseBody()) {
@@ -88,6 +97,29 @@ class HttpWfracTransportTest {
         transport.post("getAirconStat", body(), 3000);
         assertEquals(2, requests.size());
         assertTrue(requests.get(1).startsWith("POST /beaver/command/getAirconStat "));
+    }
+
+    @Test
+    void failureTriesBothProtocolsAgain() throws IOException {
+        HttpWfracTransport transport = transport();
+        transport.post("getDeviceInfo", body(), 3000);
+        assertEquals("http", transport.protocol());
+
+        status = 500;
+        assertThrows(IOException.class, () -> transport.post("getAirconStat", body(), 3000));
+        assertNull(transport.protocol(), "a failed request forgets the protocol");
+
+        status = 200;
+        transport.post("getAirconStat", body(), 3000);
+        assertEquals("http", transport.protocol());
+    }
+
+    @Test
+    void timeoutIsAPlainFailure() {
+        delayMs = 1500;
+        IOException e = assertThrows(IOException.class, () -> transport().post("getDeviceInfo", body(), 500));
+        // InterruptedIOException means "binding stopping" to the callers; a timeout must not look like one
+        assertFalse(e instanceof InterruptedIOException, e.toString());
     }
 
     @Test

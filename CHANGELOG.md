@@ -2,6 +2,25 @@
 
 Versioning: `MAJOR.MINOR.PATCH`.
 
+## 2.0.1 – 2026-12-17
+
+Fixes, from the review of the version proposed for the official openHAB add-ons. Runs on openHAB 5.2,
+like 2.0.0; nothing to change after the update.
+
+- **Removing a thing never logs out the app:** on modules with account management V1, an account the
+  binding took over from the unit's account list (e.g. the app's) is no longer deleted on removal.
+- **Removal:** polling stops as soon as a thing is removed, nothing is written for it afterwards, and
+  the removal completes even while the binding is being stopped. A unit that was still registering
+  when its thing was removed is deregistered as well.
+- **HTTPS/HTTP:** after a failed request both protocols are tried again, e.g. when a firmware update
+  of the module changed the protocol.
+- **Stopping the binding:** an interrupted request is not retried over HTTP, and no command is sent
+  from the cached state while the binding stops.
+- **Logging:** every command is logged at `DEBUG` with the value actually sent (e.g. a setpoint
+  clamped to 18–30 °C).
+- Docs: plain-HTTP note in *Security*, V1 account note under *Using the Smart M-Air app*.
+- Tests rewritten as plain JUnit 5 tests.
+
 ## 2.0.0 – 2026-12-15
 
 ### Breaking changes compared to 1.3.0
