@@ -70,6 +70,7 @@ the inbox and relink the items; see *Updating from 1.x* in the README.
 - The binding moved from the `openhab-binding-mhi-wfrac/` folder of
   [mqtt4mhi](https://github.com/Oggerschummer/mqtt4mhi) to its own repository, with its history.
   Releases 1.0.0 to 1.3.0 are available here, with the same jars.
+- CI builds and tests against openHAB 5.2.5 and 5.3.0.M7 (was 5.3.0.M6).
 
 ### Removed
 - WF-RAC bridge (`mhi-wfrac:bridge`), the network scan and the bridge's own mDNS listener.
