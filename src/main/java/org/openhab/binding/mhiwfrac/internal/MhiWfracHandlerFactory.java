@@ -18,6 +18,7 @@ import org.openhab.core.thing.ThingTypeUID;
 import org.openhab.core.thing.binding.BaseThingHandlerFactory;
 import org.openhab.core.thing.binding.ThingHandler;
 import org.openhab.core.thing.binding.ThingHandlerFactory;
+import org.osgi.service.component.ComponentContext;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
@@ -44,8 +45,10 @@ public class MhiWfracHandlerFactory extends BaseThingHandlerFactory {
         this.storage = storageService.getStorage(MhiWfracBindingConstants.BINDING_ID, String.class.getClassLoader());
     }
 
+    @Override
     @Deactivate
-    public void deactivate() {
+    protected void deactivate(ComponentContext componentContext) {
+        super.deactivate(componentContext);
         io.shutdownNow();
     }
 

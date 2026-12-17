@@ -38,7 +38,8 @@ That's fine. The app and the binding can both control the same unit; every chang
 everywhere with the next status update.
 
 Removing a unit from the binding never logs out the app: with V2 and `aws` no account is
-deleted at all.
+deleted at all, and with V1 only the binding's own account is deleted, never one it took over
+from the app.
 
 ## When a unit gets a new IP address
 
@@ -52,6 +53,8 @@ Tip: give the units fixed addresses in your router; then nothing needs to follow
 
 - The modules use a self-signed certificate, so certificate checks are switched off for
   them.
+- Modules that do not answer over HTTPS are tried with plain HTTP; that traffic is not
+  encrypted.
 - The accounts are no protection: **anyone in your network can control the units.** Keep
   them in a network you trust.
 

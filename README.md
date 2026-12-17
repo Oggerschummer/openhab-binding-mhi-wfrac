@@ -14,8 +14,8 @@ Controls Mitsubishi Heavy Industries air conditioners with the WF-RAC Wi-Fi modu
 
 ## Download
 
-**[⬇ Download the binding jar 2.0.0](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/download/mhi-wfrac-2.0.0/org.openhab.binding.mhiwfrac-2.0.0.jar)**
-– [release notes](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/tag/mhi-wfrac-2.0.0) · [all releases](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases). No GitHub account needed.
+**[⬇ Download the binding jar 2.0.1](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/download/mhi-wfrac-2.0.1/org.openhab.binding.mhiwfrac-2.0.1.jar)**
+– [release notes](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/tag/mhi-wfrac-2.0.1) · [all releases](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases). No GitHub account needed.
 
 Development builds (before a release, GitHub login needed): newest successful run under
 [Actions → build](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/actions/workflows/build.yml),
@@ -128,7 +128,7 @@ address announced by the module updates the thing, as for things added from the 
 
 1. **With 1.x still installed**, delete the air conditioner things, then the bridge. Each unit then
    removes the binding's registration (on firmware with account management V1).
-2. Replace the jar with 2.0.0.
+2. Replace the jar with 2.0.1.
 3. Add the units from the inbox (`WF-RAC Air Conditioner (<MAC address>)`).
 4. Link your items to the new things. The channel IDs are the same; only the thing part of the
    channel UID changes, from `mhi-wfrac:aircon:<bridge>:<mac>` to `mhi-wfrac:aircon:<mac>`.

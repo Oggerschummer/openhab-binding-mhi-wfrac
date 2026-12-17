@@ -9,6 +9,7 @@ import static org.openhab.binding.mhiwfrac.internal.MhiWfracBindingConstants.*;
 
 import java.util.Locale;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.junit.jupiter.api.Test;
 import org.openhab.binding.mhiwfrac.internal.protocol.Changes;
 import org.openhab.core.library.types.DecimalType;
@@ -24,6 +25,7 @@ import org.openhab.core.types.Command;
  *
  * @author Thomas May - Initial contribution
  */
+@NonNullByDefault
 class MhiWfracHandlerCommandTest {
 
     private static Changes changes(String channel, Command command) {

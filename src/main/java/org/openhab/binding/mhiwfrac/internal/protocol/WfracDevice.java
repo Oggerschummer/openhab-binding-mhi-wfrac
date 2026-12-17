@@ -5,6 +5,7 @@
 package org.openhab.binding.mhiwfrac.internal.protocol;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,9 +40,12 @@ public class WfracDevice {
     public static final String K_VANE_H_CMD = "vaneHorizontalCmd";
     public static final String K_AUTO_3D_CMD = "auto3dCmd";
     public static final String K_BYTE12_LEGACY = "byte12Legacy";
+    /** "true" when the operatorId was taken over from the unit's account list (another client's account). */
+    public static final String K_OPERATOR_BORROWED = "operatorIdBorrowed";
     /** All of the keys above. */
     public static final List<String> STORE_KEYS = List.of(K_AIRCON_ID, K_OPERATOR_ID, K_MAC, K_ACCOUNT_MODE,
-            K_ACCOUNT_FALLBACK, K_FIRM_TYPE, K_WIRELESS, K_MCU, K_VANE_H_CMD, K_AUTO_3D_CMD, K_BYTE12_LEGACY);
+            K_ACCOUNT_FALLBACK, K_FIRM_TYPE, K_WIRELESS, K_MCU, K_VANE_H_CMD, K_AUTO_3D_CMD, K_BYTE12_LEGACY,
+            K_OPERATOR_BORROWED);
 
     /** A device is reported offline after this many failed polls in a row. */
     public static final int UNREACHABLE_POLLS = 3;
@@ -80,6 +84,8 @@ public class WfracDevice {
     private volatile String airconId;
     private volatile @Nullable AccountMode accountMode; // null = not determined yet
     private volatile boolean accountFallback;
+    /** The operatorId belongs to another client (V1); its account is never deleted. */
+    private volatile boolean operatorBorrowed;
     private volatile String mac;
     private volatile int consecutiveFailures;
     private @Nullable AirconState lastState;
@@ -98,6 +104,7 @@ public class WfracDevice {
         this.airconId = storedId.isEmpty() ? airconId : storedId;
         String storedOp = nz(store.get(K_OPERATOR_ID));
         String op = storedOp.isEmpty() ? operatorId : storedOp;
+        this.operatorBorrowed = !storedOp.isEmpty() && Boolean.parseBoolean(store.get(K_OPERATOR_BORROWED));
         this.mac = nz(store.get(K_MAC));
         AccountMode storedMode = AccountMode.parse(store.get(K_ACCOUNT_MODE));
         this.accountMode = storedMode;
@@ -114,8 +121,6 @@ public class WfracDevice {
             store.put(Map.of(K_OPERATOR_ID, op));
         }
     }
-
-    // ── accessors ─────────────────────────────────────────────────────────────
 
     public String airconId() {
         return airconId;
@@ -141,6 +146,11 @@ public class WfracDevice {
         return consecutiveFailures;
     }
 
+    /** True when the operatorId was taken over from another client and is therefore never deleted. */
+    public boolean operatorBorrowed() {
+        return operatorBorrowed;
+    }
+
     public boolean byte12Legacy() {
         return byte12Legacy;
     }
@@ -154,8 +164,6 @@ public class WfracDevice {
     public boolean isEnrolled() {
         return accountMode != null && !airconId.isEmpty();
     }
-
-    // ── enrolment ─────────────────────────────────────────────────────────────
 
     /**
      * Registers with the unit (first start of a thing). Determines airconId and MAC, applies the
@@ -215,14 +223,17 @@ public class WfracDevice {
     }
 
     /**
-     * Forgets the device on the unit. Only V1 deletes the account: under V2 all clients (the
-     * official app included) share the unit's MAC as account, in "aws" mode there is none.
+     * Forgets the device on the unit. Only V1 deletes the account, and only the binding's own: under V2 all
+     * clients (the official app included) share the unit's MAC as account, in "aws" mode there is none, and a
+     * V1 operatorId taken over from the unit's account list belongs to another client.
      */
     public void deregister() {
         lock.lock();
         try {
             AccountMode mode = accountMode;
-            if (mode == AccountMode.V1 && !airconId.isEmpty()) {
+            if (mode == AccountMode.V1 && operatorBorrowed) {
+                logger.debug("Deregister {}: operatorId belongs to another client, no account deleted", airconId);
+            } else if (mode == AccountMode.V1 && !airconId.isEmpty()) {
                 try {
                     Integer code = WfracClient.resultCode(client.deleteAccount(airconId));
                     logger.debug("deleteAccountInfo for {}: result {}", airconId, code);
@@ -237,8 +248,6 @@ public class WfracDevice {
             lock.unlock();
         }
     }
-
-    // ── polling ───────────────────────────────────────────────────────────────
 
     public PollResult poll() throws IOException {
         lock.lock();
@@ -271,7 +280,10 @@ public class WfracDevice {
         }
     }
 
-    /** V1 only: if our own operatorId is no longer registered, use one the unit knows. */
+    /**
+     * V1 only: if our own operatorId is no longer registered, use one the unit knows. That account belongs to
+     * another client (e.g. the app), so it is marked as borrowed and never deleted.
+     */
     private void learnOperatorId(JsonObject raw) {
         List<String> remote = WfracClient.remoteList(raw);
         if (!remote.isEmpty() && !remote.contains(client.operatorId)) {
@@ -279,7 +291,8 @@ public class WfracDevice {
             logger.debug("{}: own operatorId not registered (V1); using {} from the unit's account list", airconId,
                     learned);
             client.operatorId = learned;
-            store.put(Map.of(K_OPERATOR_ID, learned));
+            operatorBorrowed = true;
+            store.put(Map.of(K_OPERATOR_ID, learned, K_OPERATOR_BORROWED, "true"));
         }
     }
 
@@ -353,8 +366,6 @@ public class WfracDevice {
         return state;
     }
 
-    // ── commands ──────────────────────────────────────────────────────────────
-
     /**
      * Sends changes: refreshes the state (the unit takes a full state block and the IR remote may have
      * changed things), merges, sends; on a refusal recovers the account once and retries; polls again.
@@ -372,6 +383,8 @@ public class WfracDevice {
                 } else {
                     logger.debug("State refresh before command returned no state for {}; using cached state", airconId);
                 }
+            } catch (InterruptedIOException e) {
+                throw e;
             } catch (IOException e) {
                 logger.debug("State refresh before command failed for {}: {}; using cached state", airconId,
                         e.getMessage());
@@ -417,8 +430,6 @@ public class WfracDevice {
         }
     }
 
-    // ── account management ────────────────────────────────────────────────────
-
     private void setAccountMode(AccountMode mode, boolean fallback) {
         accountMode = mode;
         accountFallback = fallback;
@@ -431,10 +442,12 @@ public class WfracDevice {
         store.put(p);
     }
 
-    private void ensureMac() {
+    private void ensureMac() throws IOException {
         if (mac.isEmpty()) {
             try {
                 mac = WfracClient.mac(client.getDeviceInfo());
+            } catch (InterruptedIOException e) {
+                throw e;
             } catch (IOException e) {
                 logger.debug("getDeviceInfo for MAC failed on {}: {}", airconId, e.getMessage());
             }
@@ -493,8 +506,6 @@ public class WfracDevice {
         setAccountMode(AccountMode.AWS, true);
         return true;
     }
-
-    // ── helpers ───────────────────────────────────────────────────────────────
 
     private static String nz(@Nullable String s) {
         return s == null ? "" : s;

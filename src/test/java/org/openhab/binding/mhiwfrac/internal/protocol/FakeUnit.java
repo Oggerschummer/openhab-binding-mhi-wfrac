@@ -9,6 +9,9 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -17,6 +20,7 @@ import com.google.gson.JsonObject;
  *
  * @author Thomas May - Initial contribution
  */
+@NonNullByDefault
 class FakeUnit implements WfracTransport {
     static final String MAC = "AABBCCFFFFFF";
 
@@ -27,6 +31,7 @@ class FakeUnit implements WfracTransport {
     /** WF-RAC-HTTPS 025/200: no new accounts (result 2), getAirconStat result 1, writes only as "aws". */
     boolean awsOnly;
     int c2 = 0x09, c3 = 0x07, c4 = 44, c11 = 0, c12 = 0x01;
+    @Nullable
     Double energy = 1.0;
     boolean fail;
     List<String> accounts = new ArrayList<>(List.of("app-uuid"));
@@ -151,13 +156,14 @@ class FakeUnit implements WfracTransport {
         return out;
     }
 
+    @Nullable
     JsonObject last(String name) {
         List<JsonObject> l = commands(name);
         return l.isEmpty() ? null : l.get(l.size() - 1);
     }
 
     /** A getAirconStat state blob: 18-byte state block + tagged value segment. */
-    static String stateBlob(int c2, int c3, int c4, int c6, int c11, int c12, Double energy) {
+    static String stateBlob(int c2, int c3, int c4, int c6, int c11, int c12, @Nullable Double energy) {
         List<Integer> b = new ArrayList<>();
         for (int i = 0; i < 21; i++) {
             b.add(0);

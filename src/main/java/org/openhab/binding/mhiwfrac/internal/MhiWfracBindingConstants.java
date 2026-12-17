@@ -28,7 +28,6 @@ public final class MhiWfracBindingConstants {
     // config parameters
     public static final String CONFIG_HOST = "host";
     public static final String CONFIG_PORT = "port";
-    public static final String PROPERTY_AIRCON_ID = "airconId";
 
     // channels
     public static final String CH_POWER = "power";

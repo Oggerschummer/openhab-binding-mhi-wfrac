@@ -189,6 +189,7 @@ class I18nTest {
             for (String key : base.stringPropertyNames()) {
                 String english = base.getProperty(key);
                 String text = p.getProperty(key);
+                assertNotNull(text, lang + ": missing " + key);
                 assertFalse(text.isBlank(), lang + ": empty " + key);
                 Set<String> args = placeholders(english);
                 assertEquals(args, placeholders(text), lang + ": placeholders of " + key);

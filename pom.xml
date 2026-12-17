@@ -19,10 +19,10 @@
 
   <artifactId>org.openhab.binding.mhiwfrac</artifactId>
   <!-- Binding version: release tags are mhi-wfrac-<version> -->
-  <version>2.0.0</version>
+  <version>2.0.1</version>
 
   <name>openHAB Add-ons :: Bundles :: MHI WF-RAC Binding</name>
-  <description>Local control of Mitsubishi Heavy Industries air conditioners with WF-RAC WiFi module (Smart M-Air). Community add-on, not part of the official openHAB distribution.</description>
+  <description>Local control of Mitsubishi Heavy Industries air conditioners with WF-RAC Wi-Fi module (Smart M-Air). Community add-on, not part of the official openHAB distribution.</description>
   <url>https://github.com/Oggerschummer/openhab-binding-mhi-wfrac</url>
   <organization>
     <name>Oggerschummer</name>

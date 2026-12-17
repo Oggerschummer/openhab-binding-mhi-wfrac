@@ -14,8 +14,11 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +26,7 @@ import org.openhab.core.config.core.Configuration;
 import org.openhab.core.i18n.TimeZoneProvider;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
+import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.binding.ThingHandlerCallback;
 import org.openhab.core.thing.binding.builder.ThingBuilder;
@@ -33,8 +37,9 @@ import org.openhab.core.types.RefreshType;
  *
  * @author Thomas May - Initial contribution
  */
+@NonNullByDefault
 class MhiWfracHandlerLifecycleTest {
-    private MhiWfracHandler handler;
+    private @NonNullByDefault({}) MhiWfracHandler handler;
     private final MapStorage storage = new MapStorage();
 
     /** Tasks handed to the I/O executor; run on the calling thread unless {@link #holdIo} is set. */
@@ -64,7 +69,7 @@ class MhiWfracHandlerLifecycleTest {
         handler.dispose();
     }
 
-    private ScheduledFuture<?> pollJob() throws ReflectiveOperationException {
+    private @Nullable ScheduledFuture<?> pollJob() throws ReflectiveOperationException {
         Field f = MhiWfracHandler.class.getDeclaredField("pollJob");
         f.setAccessible(true);
         return (ScheduledFuture<?>) f.get(handler);
@@ -78,6 +83,7 @@ class MhiWfracHandlerLifecycleTest {
 
         handler.initialize();
         ScheduledFuture<?> second = pollJob();
+        assertNotNull(second);
         assertNotSame(first, second);
         assertTrue(first.isCancelled(), "the earlier poll job must be cancelled");
 
@@ -114,6 +120,32 @@ class MhiWfracHandlerLifecycleTest {
         }
         assertFalse(storage.containsKey("mhi-wfrac:aircon:a1.operatorId"));
         assertEquals("keep", storage.get("mhi-wfrac:aircon:other.operatorId"));
+    }
+
+    @Test
+    void removalStopsPolling() throws ReflectiveOperationException {
+        handler.initialize();
+        assertNotNull(pollJob());
+        handler.handleRemoval(); // openHAB disposes the handler only after REMOVED
+        assertNull(pollJob(), "no further polls while the thing is being removed");
+    }
+
+    @Test
+    void removalCompletesWhenTheExecutorIsStopped() {
+        Thing thing = handler.getThing();
+        ThingHandlerCallback callback = mock(ThingHandlerCallback.class);
+        TimeZoneProvider tz = mock(TimeZoneProvider.class);
+        when(tz.getTimeZone()).thenReturn(ZoneId.of("UTC"));
+        MhiWfracHandler stopped = new MhiWfracHandler(thing, tz, storage, task -> {
+            throw new RejectedExecutionException("binding stopped");
+        });
+        stopped.setCallback(callback);
+        storage.put("mhi-wfrac:aircon:a1.operatorId", "x");
+
+        stopped.handleRemoval();
+
+        assertFalse(storage.containsKey("mhi-wfrac:aircon:a1.operatorId"));
+        verify(callback).statusUpdated(eq(thing), argThat(info -> info.getStatus() == ThingStatus.REMOVED));
     }
 
     @Test
