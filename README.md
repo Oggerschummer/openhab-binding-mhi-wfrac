@@ -156,7 +156,8 @@ Notes:
 - Link the mode item to the `mode` channel (not `hvac-mode`): the tile shows the selected mode also
   while the unit is off; power is switched with the power item.
 - The slider covers 18–30 °C in 0.5 °C steps. On a system that shows temperatures in °F, change
-  `min`, `max` and `step` of the `oh-slider` in the YAML (for example 64, 86 and 1).
+  `min`, `max` and `step` of the `oh-slider` in the YAML (for example 64, 86 and 1); see also
+  [Known limitations](#known-limitations).
 - The icons come from [Iconify](https://iconify.design) and need internet access in the browser.
 
 ## Updating from 1.x
@@ -230,6 +231,11 @@ delete the thing and add it again from the inbox: item links stay.
   and brings its announcements back. Alternatively, add the thing by hand with the MAC address
   as thing ID and the IP address as *Host*; a fixed IP address for each module (DHCP
   reservation) avoids the address problem.
+- The module works in °C only (setpoint in 0.5 °C steps from 18 to 30 °C). On a system that
+  shows temperatures in °F, values and commands are converted correctly, but the setpoint
+  limits of the channel (18, 30, 0.5) are not: a UI slider on the setpoint item then offers
+  18–30 °F. Set the item's state description to minimum 64, maximum 86 and step 1. Commands
+  are always rounded to the nearest 0.5 °C and limited to 18–30 °C.
 
 ## Acknowledgements
 
