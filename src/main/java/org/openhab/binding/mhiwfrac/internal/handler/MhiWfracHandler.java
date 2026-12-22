@@ -246,6 +246,8 @@ public class MhiWfracHandler extends BaseThingHandler {
             Double run = s.energyRunKwh;
             updateState(CH_ENERGY_RUN, run == null ? UnDefType.UNDEF : new QuantityType<>(run, Units.KILOWATT_HOUR));
             updateState(CH_ERROR_CODE, new StringType(s.errorCode));
+            updateState(CH_COMPRESSOR_DEMAND, OnOffType.from(s.compressorDemand));
+            updateState(CH_DEFROST, OnOffType.from(s.defrost));
         }
         if (logger.isTraceEnabled()) {
             logger.trace("{}: poll result {}", thing.getUID(), debugJson(d, r));

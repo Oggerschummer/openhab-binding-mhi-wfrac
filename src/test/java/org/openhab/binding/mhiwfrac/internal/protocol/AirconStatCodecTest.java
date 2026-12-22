@@ -6,6 +6,7 @@ package org.openhab.binding.mhiwfrac.internal.protocol;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.Base64;
 import java.util.stream.Stream;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -110,6 +111,28 @@ class AirconStatCodecTest {
         assertNotNull(s);
         assertNotNull(s.indoorTemperature);
         assertNotNull(s.outdoorTemperature);
+    }
+
+    @Test
+    void compressorDemandAndDefrostDecode() {
+        // state byte 9: bit 0 defrost, bit 1 compressor demand (0x01 defrost stopped, 0x03 defrost running)
+        boolean[][] expected = { { false, false }, { true, false }, { false, true }, { true, true } };
+        for (int b9 = 0; b9 < 4; b9++) {
+            AirconState s = AirconStatCodec
+                    .decode(withStateByte9(FakeUnit.stateBlob(0x11, 0x07, 44, 0, 0, 1, null), b9));
+            assertNotNull(s);
+            assertEquals(expected[b9][0], s.defrost, "defrost for " + b9);
+            assertEquals(expected[b9][1], s.compressorDemand, "compressor demand for " + b9);
+            AirconState copy = s.copy();
+            assertEquals(s.defrost, copy.defrost);
+            assertEquals(s.compressorDemand, copy.compressorDemand);
+        }
+    }
+
+    private static String withStateByte9(String blob, int value) {
+        byte[] raw = Base64.getDecoder().decode(blob);
+        raw[(raw[18] & 0xFF) * 4 + 21 + 9] = (byte) value;
+        return Base64.getEncoder().encodeToString(raw);
     }
 
     @Test

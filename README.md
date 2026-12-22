@@ -83,8 +83,11 @@ openHAB's storage, not in the thing. It is removed when the thing is deleted.
 | Outdoor Temp `outdoor-temperature` | Number:Temperature | read only |
 | Energy Run `energy-run` | Number:Energy | since the unit was last switched on (advanced, read only) |
 | Error `error-code` | String | `00` = OK, otherwise `E…` / `M…` (read only) |
+| Compressor Demand `compressor-demand` | Switch | `ON` while this unit calls for the compressor, `OFF` while it is on but idle (read only) |
+| Defrost `defrost` | Switch | `ON` while the outdoor unit defrosts its coil; heating pauses meanwhile (read only) |
 
 On a multi-split every running indoor unit reports the energy of the whole outdoor unit.
+*Compressor Demand* is reported per indoor unit: the shared compressor may still run for another unit while it is `OFF`.
 
 For troubleshooting, set the logger `org.openhab.binding.mhiwfrac` to `TRACE`: every update is
 then logged with the module's answer, the decoded state and the last command

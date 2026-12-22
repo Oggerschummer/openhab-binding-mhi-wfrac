@@ -42,6 +42,8 @@ public final class MhiWfracBindingConstants {
     public static final String CH_OUTDOOR_TEMPERATURE = "outdoor-temperature";
     public static final String CH_ENERGY_RUN = "energy-run";
     public static final String CH_ERROR_CODE = "error-code";
+    public static final String CH_COMPRESSOR_DEMAND = "compressor-demand";
+    public static final String CH_DEFROST = "defrost";
 
     private MhiWfracBindingConstants() {
     }

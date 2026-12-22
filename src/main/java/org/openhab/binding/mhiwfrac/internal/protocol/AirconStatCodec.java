@@ -24,6 +24,7 @@ import org.eclipse.jdt.annotation.Nullable;
  *   c[3]  fan (bits 0-3), vaneUD lsb (bits 4-7)
  *   c[4]  preset temp * 2
  *   c[6]  error code (&amp; 0x7F, bit7 = M-code)
+ *   c[9]  defrost (bit0), compressor demand (bit1)
  *   c[10] vacant (bit0)
  *   c[11] vane LR position (bits 0-4)
  *   c[12] vane LR enable (bits 0-1), 3D auto (bits 2-3)
@@ -138,6 +139,8 @@ public final class AirconStatCodec {
         }
         s.modelNr = c[0] & 0x7F;
         s.vacant = (c[10] & 0x01) != 0;
+        s.defrost = (c[9] & 0x01) != 0;
+        s.compressorDemand = (c[9] & 0x02) != 0;
         s.byte12 = c[12];
 
         // value segment: arr[start+19 .. len-2)

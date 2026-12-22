@@ -30,6 +30,10 @@ public final class AirconState {
     public String errorCode = "00";
     public int modelNr;
     public boolean vacant;
+    /** This indoor unit calls for the compressor (per unit, also on a multi-split). */
+    public boolean compressorDemand;
+    /** Defrost cycle running (set through the whole cycle, including its compressor stops). */
+    public boolean defrost;
     /** Indoor unit temperature (sensor in the housing), null if not reported. */
     public @Nullable Double indoorTemperature;
     public @Nullable Double outdoorTemperature;
@@ -50,6 +54,8 @@ public final class AirconState {
         s.errorCode = errorCode;
         s.modelNr = modelNr;
         s.vacant = vacant;
+        s.compressorDemand = compressorDemand;
+        s.defrost = defrost;
         s.indoorTemperature = indoorTemperature;
         s.outdoorTemperature = outdoorTemperature;
         s.energyRunKwh = energyRunKwh;
@@ -75,6 +81,7 @@ public final class AirconState {
     public String toString() {
         return "power=" + power + " mode=" + mode + " fan=" + fan + " target=" + targetTemperature + " vaneV="
                 + vaneVertical + " vaneH=" + vaneHorizontal + " 3d=" + auto3d + " indoor=" + indoorTemperature
-                + " outdoor=" + outdoorTemperature + " energyRun=" + energyRunKwh + " error=" + errorCode;
+                + " outdoor=" + outdoorTemperature + " energyRun=" + energyRunKwh + " demand=" + compressorDemand
+                + " defrost=" + defrost + " error=" + errorCode;
     }
 }

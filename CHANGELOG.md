@@ -2,6 +2,16 @@
 
 Versioning: `MAJOR.MINOR.PATCH`.
 
+## 2.1.0 – unreleased
+
+New channels, read from the normal status poll (no extra request to the unit). Runs on openHAB 5.2,
+like 2.0.x; existing things get the new channels automatically after the update.
+
+- **Compressor Demand** (`compressor-demand`): `ON` while the indoor unit calls for the compressor,
+  `OFF` while it is on but idle because the setpoint is reached. Reported per indoor unit, also on a
+  multi-split.
+- **Defrost** (`defrost`): `ON` while the outdoor unit defrosts its coil; heating pauses meanwhile.
+
 ## 2.0.1 – 2026-12-17
 
 Fixes, from the review of the version proposed for the official openHAB add-ons. Runs on openHAB 5.2,
