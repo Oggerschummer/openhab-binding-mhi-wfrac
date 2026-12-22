@@ -102,6 +102,63 @@ Thing mhi-wfrac:aircon:348e89xxxxxx "Klima Wohnen" [ host="192.168.xxx.xxx" ]
 Use the module's MAC address (12 hex digits, lower case, no colons) as thing ID: then a new IP
 address announced by the module updates the thing, as for things added from the inbox.
 
+## Full example
+
+The folder [`docs/examples`](docs/examples) holds a complete setup for one indoor unit:
+
+| File | Content |
+|---|---|
+| [`mhi-wfrac.things`](docs/examples/mhi-wfrac.things) | the thing (skip it if you add things from the inbox) |
+| [`mhi-wfrac.items`](docs/examples/mhi-wfrac.items) | an equipment group with all channels, semantic tags included |
+| [`mhi-wfrac-ac-tile.yaml`](docs/examples/mhi-wfrac-ac-tile.yaml) | a tile widget for the Main UI |
+
+![AC tile, light theme](docs/examples/ac-tile-light.png)
+![AC tile, dark theme](docs/examples/ac-tile-dark.png)
+
+The tile shows the setpoint and the room temperature, a power switch, a setpoint slider, the five
+modes and buttons for fan speed and vanes. While the unit is off, the controls are dimmed and the
+selected mode stays marked, so you see what the unit will do when switched on. Small icons appear
+only when active: the compressor is running (flame when heating, snowflake otherwise) or the
+outdoor unit is defrosting.
+
+To use it:
+
+1. Copy the two text files to `conf/things` and `conf/items` and replace the MAC address and IP
+   address, or create the same items in the UI.
+2. In the Main UI open **Developer Tools → Widgets**, create a widget, replace its YAML with the
+   content of `mhi-wfrac-ac-tile.yaml` and save.
+3. Add the widget to a page and select the items. In a page's YAML a column looks like this:
+
+```yaml
+- component: oh-grid-col
+  config:
+    width: "100"
+    medium: "50"
+  slots:
+    default:
+      - component: widget:mhi_wfrac_ac_tile
+        config:
+          title: Bedroom
+          power_item: Bedroom_AC_Power
+          mode_item: Bedroom_AC_Mode
+          setpoint_item: Bedroom_AC_Setpoint
+          temp_item: Bedroom_AC_Temperature
+          fan_item: Bedroom_AC_Fan
+          vane_v_item: Bedroom_AC_Vane_Vertical
+          vane_h_item: Bedroom_AC_Vane_Horizontal
+          demand_item: Bedroom_AC_Compressor
+          defrost_item: Bedroom_AC_Defrost
+```
+
+Notes:
+
+- The widget is an example to start from: texts, colours and layout are meant to be adapted.
+- Link the mode item to the `mode` channel (not `hvac-mode`): the tile shows the selected mode also
+  while the unit is off; power is switched with the power item.
+- The slider covers 18–30 °C in 0.5 °C steps. On a system that shows temperatures in °F, change
+  `min`, `max` and `step` of the `oh-slider` in the YAML (for example 64, 86 and 1).
+- The icons come from [Iconify](https://iconify.design) and need internet access in the browser.
+
 ## Updating from 1.x
 
 ### Breaking changes compared to 1.3.0

@@ -1,0 +1,300 @@
+uid: mhi_wfrac_ac_tile
+tags:
+  - mhi-wfrac
+  - hvac
+props:
+  parameterGroups:
+    - name: items
+      label: Items
+  parameters:
+    - name: title
+      label: Title
+      type: TEXT
+      required: false
+    - name: power_item
+      label: Power item (Switch, channel power)
+      type: TEXT
+      context: item
+      groupName: items
+      required: true
+    - name: mode_item
+      label: Mode item (String, channel mode)
+      type: TEXT
+      context: item
+      groupName: items
+      required: true
+    - name: setpoint_item
+      label: Setpoint item (Number:Temperature in °C, channel target-temperature)
+      type: TEXT
+      context: item
+      groupName: items
+      required: true
+    - name: temp_item
+      label: Temperature item (Number:Temperature, channel indoor-temperature or a room sensor)
+      type: TEXT
+      context: item
+      groupName: items
+      required: true
+    - name: fan_item
+      label: Fan item (String, channel fan)
+      type: TEXT
+      context: item
+      groupName: items
+      required: false
+    - name: vane_v_item
+      label: Vane up/down item (String, channel vane-vertical)
+      type: TEXT
+      context: item
+      groupName: items
+      required: false
+    - name: vane_h_item
+      label: Vane left/right item (String, channel vane-horizontal)
+      type: TEXT
+      context: item
+      groupName: items
+      required: false
+    - name: demand_item
+      label: Compressor demand item (Switch, channel compressor-demand)
+      type: TEXT
+      context: item
+      groupName: items
+      required: false
+    - name: defrost_item
+      label: Defrost item (Switch, channel defrost)
+      type: TEXT
+      context: item
+      groupName: items
+      required: false
+component: f7-card
+config:
+  class:
+    - mhiwf
+  style:
+    border-radius: 16px
+    box-shadow: var(--f7-card-box-shadow)
+    box-sizing: border-box
+    height: 100%
+    margin: "0"
+    min-width: "0"
+    overflow: hidden
+slots:
+  default:
+    - component: style
+      config:
+        content: >-
+          .mhiwf{--mhiwf-text:#1e293b;--mhiwf-strong:#0f172a;--mhiwf-muted:#64748b;--mhiwf-tile:rgba(15,23,42,.03);--mhiwf-border:rgba(15,23,42,.10);--mhiwf-track:rgba(15,23,42,.10);--mhiwf-on-accent:#ffffff;--mhiwf-info:#2563eb;--mhiwf-heat:#f97316;--mhiwf-accent:var(--mhiwf-info)}
+          :root.dark .mhiwf{--mhiwf-text:#e5e5e5;--mhiwf-strong:#ffffff;--mhiwf-muted:#a3a3a3;--mhiwf-tile:rgba(255,255,255,.04);--mhiwf-border:rgba(255,255,255,.10);--mhiwf-track:rgba(255,255,255,.10);--mhiwf-on-accent:#171717;--mhiwf-info:#60a5fa;--mhiwf-heat:#f97316}
+    - component: div
+      config:
+        style:
+          box-sizing: border-box
+          display: flex
+          flex-direction: column
+          gap: 6px
+          padding: 10px
+          width: 100%
+      slots:
+        default:
+          # Header: title, status icons, setpoint / temperature, power switch
+          - component: div
+            config:
+              style:
+                align-items: center
+                display: flex
+                gap: 8px
+                min-width: "0"
+            slots:
+              default:
+                - component: Label
+                  config:
+                    text: "=props.title || 'Air Conditioner'"
+                    style:
+                      flex: "1"
+                      min-width: "0"
+                      font-size: 15px
+                      font-weight: "600"
+                      line-height: "1.2"
+                      overflow: hidden
+                      text-overflow: ellipsis
+                      white-space: nowrap
+                - component: div
+                  config:
+                    visible: "=((props.demand_item && items[props.demand_item] && items[props.demand_item].state === 'ON') || (props.defrost_item && items[props.defrost_item] && items[props.defrost_item].state === 'ON')) ? true : false"
+                    style:
+                      align-items: center
+                      display: flex
+                      flex: none
+                      gap: 4px
+                  slots:
+                    default:
+                      - component: oh-icon
+                        config:
+                          icon: "=(items[props.mode_item].state === 'heat') ? 'iconify:mdi:fire' : 'iconify:mdi:snowflake-thermometer'"
+                          width: 18
+                          height: 18
+                          visible: "=(props.demand_item && items[props.demand_item] && items[props.demand_item].state === 'ON') ? true : false"
+                          style:
+                            color: "=(items[props.mode_item].state === 'heat') ? 'var(--mhiwf-heat)' : 'var(--mhiwf-info)'"
+                            display: block
+                      - component: oh-icon
+                        config:
+                          icon: iconify:mdi:snowflake-melt
+                          width: 18
+                          height: 18
+                          visible: "=(props.defrost_item && items[props.defrost_item] && items[props.defrost_item].state === 'ON') ? true : false"
+                          style:
+                            color: var(--mhiwf-info)
+                            display: block
+                - component: div
+                  config:
+                    style:
+                      align-items: baseline
+                      display: flex
+                      flex: none
+                      gap: 4px
+                      white-space: nowrap
+                  slots:
+                    default:
+                      - component: Label
+                        config:
+                          text: "=(items[props.setpoint_item] && !['NULL', 'UNDEF'].includes(items[props.setpoint_item].state)) ? (items[props.setpoint_item].displayState || items[props.setpoint_item].state) : '–'"
+                          style:
+                            color: "=(items[props.power_item].state === 'ON') ? 'var(--mhiwf-accent)' : 'var(--mhiwf-muted)'"
+                            font-size: 17px
+                            font-weight: "600"
+                      - component: Label
+                        config:
+                          text: /
+                          style:
+                            color: var(--mhiwf-muted)
+                            font-size: 14px
+                      - component: Label
+                        config:
+                          text: "=(items[props.temp_item] && !['NULL', 'UNDEF'].includes(items[props.temp_item].state)) ? (items[props.temp_item].displayState || items[props.temp_item].state) : '–'"
+                          style:
+                            font-size: 17px
+                            font-weight: "600"
+                - component: oh-toggle
+                  config:
+                    item: =props.power_item
+                    style:
+                      --f7-toggle-active-color: var(--mhiwf-accent)
+          # Controls, dimmed while the unit is off
+          - component: div
+            config:
+              style:
+                display: flex
+                flex-direction: column
+                gap: 6px
+                opacity: "=(items[props.power_item].state === 'ON') ? 1 : 0.5"
+            slots:
+              default:
+                - component: oh-slider
+                  config:
+                    item: =props.setpoint_item
+                    min: 18
+                    max: 30
+                    step: 0.5
+                    label: true
+                    scale: false
+                    releaseOnly: true
+                    style:
+                      --f7-range-bar-active-bg-color: var(--mhiwf-accent)
+                      --f7-range-knob-color: var(--mhiwf-accent)
+                      margin: 0 6px
+                # Mode buttons: the selected mode stays visible while off, but can only be changed while on
+                - component: div
+                  config:
+                    style:
+                      background: var(--mhiwf-track)
+                      border-radius: 8px
+                      box-sizing: border-box
+                      display: flex
+                      gap: 2px
+                      padding: 2px
+                      width: 100%
+                      pointer-events: "=(items[props.power_item].state === 'ON') ? 'auto' : 'none'"
+                  slots:
+                    default:
+                      - component: oh-repeater
+                        config:
+                          for: mode
+                          sourceType: array
+                          in:
+                            - value: auto
+                              label: Auto
+                            - value: heat
+                              label: Heat
+                            - value: cool
+                              label: Cool
+                            - value: dry
+                              label: Dry
+                            - value: fan_only
+                              label: Fan
+                          fragment: true
+                        slots:
+                          default:
+                            - component: oh-button
+                              config:
+                                text: =loop.mode.label
+                                action: command
+                                actionItem: =props.mode_item
+                                actionCommand: =loop.mode.value
+                                style:
+                                  --f7-button-text-color: "=(items[props.mode_item].state === loop.mode.value) ? 'var(--mhiwf-on-accent)' : 'var(--mhiwf-muted)'"
+                                  background: "=(items[props.mode_item].state === loop.mode.value) ? 'var(--mhiwf-accent)' : 'transparent'"
+                                  border-radius: 8px
+                                  flex: 1 1 0
+                                  font-size: 12px
+                                  height: 28px
+                                  line-height: 28px
+                                  min-width: "0"
+                                  overflow: hidden
+                                  padding: 0 2px
+                                  text-overflow: ellipsis
+                                  white-space: nowrap
+                # Fan and vanes: tap opens openHAB's option list of the item
+                - component: div
+                  config:
+                    visible: "=(props.fan_item || props.vane_v_item || props.vane_h_item) ? true : false"
+                    style:
+                      display: flex
+                      gap: 6px
+                      width: 100%
+                  slots:
+                    default:
+                      - component: oh-button
+                        config:
+                          visible: "=props.fan_item ? true : false"
+                          text: "='Fan: ' + ((items[props.fan_item] && !['NULL', 'UNDEF'].includes(items[props.fan_item].state)) ? (items[props.fan_item].displayState || items[props.fan_item].state) : '–')"
+                          action: options
+                          actionItem: =props.fan_item
+                          style: &optionButton
+                            --f7-button-text-color: var(--mhiwf-text)
+                            background: var(--mhiwf-tile)
+                            border: 1px solid var(--mhiwf-border)
+                            border-radius: 8px
+                            box-sizing: border-box
+                            flex: 1 1 0
+                            font-size: 12px
+                            height: 26px
+                            line-height: 24px
+                            min-width: "0"
+                            overflow: hidden
+                            padding: 0 6px
+                            text-overflow: ellipsis
+                            white-space: nowrap
+                      - component: oh-button
+                        config:
+                          visible: "=props.vane_v_item ? true : false"
+                          text: "='↕ ' + ((items[props.vane_v_item] && !['NULL', 'UNDEF'].includes(items[props.vane_v_item].state)) ? (items[props.vane_v_item].displayState || items[props.vane_v_item].state) : '–')"
+                          action: options
+                          actionItem: =props.vane_v_item
+                          style: *optionButton
+                      - component: oh-button
+                        config:
+                          visible: "=props.vane_h_item ? true : false"
+                          text: "='↔ ' + ((items[props.vane_h_item] && !['NULL', 'UNDEF'].includes(items[props.vane_h_item].state)) ? (items[props.vane_h_item].displayState || items[props.vane_h_item].state) : '–')"
+                          action: options
+                          actionItem: =props.vane_h_item
+                          style: *optionButton

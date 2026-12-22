@@ -1,0 +1,4 @@
+// Example: one thing per indoor unit.
+// Thing ID = MAC address of the WF-RAC module (12 hex digits, lower case, no colons).
+// Things added from the inbox need no file: they get the same ID.
+Thing mhi-wfrac:aircon:348e89xxxxxx "Bedroom Air Conditioner" [ host="192.168.xxx.xxx", refreshInterval=30 ]
