@@ -231,11 +231,11 @@ delete the thing and add it again from the inbox: item links stay.
   and brings its announcements back. Alternatively, add the thing by hand with the MAC address
   as thing ID and the IP address as *Host*; a fixed IP address for each module (DHCP
   reservation) avoids the address problem.
-- The module works in °C only (setpoint in 0.5 °C steps from 18 to 30 °C). On a system that
-  shows temperatures in °F, values and commands are converted correctly, but the setpoint
-  limits of the channel (18, 30, 0.5) are not: a UI slider on the setpoint item then offers
-  18–30 °F. Set the item's state description to minimum 64, maximum 86 and step 1. Commands
-  are always rounded to the nearest 0.5 °C and limited to 18–30 °C.
+- The module works in °C only (setpoint in 0.5 °C steps from 18 to 30 °C). openHAB converts
+  values and commands to and from °F, and on a system that shows temperatures in °F the binding
+  gives the setpoint limits as 64–86 °F in steps of 1. Only an item whose own unit differs from
+  the system's (for example a °C item on a °F system) needs its state description adjusted by
+  hand. Commands are always rounded to the nearest 0.5 °C and limited to 18–30 °C.
 
 ## Acknowledgements
 

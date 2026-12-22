@@ -12,6 +12,12 @@ like 2.0.x; existing things get the new channels automatically after the update.
   multi-split.
 - **Defrost** (`defrost`): `ON` while the outdoor unit defrosts its coil; heating pauses meanwhile.
 
+Improvements:
+
+- **°F systems:** the setpoint limits are given as 64–86 °F in steps of 1 instead of 18–30 °C, so
+  UI sliders on the setpoint item cover the unit's range.
+- **Full example** in `docs/examples`: things, items and a tile widget for the Main UI.
+
 ## 2.0.1 – 2026-12-17
 
 Fixes, from the review of the version proposed for the official openHAB add-ons. Runs on openHAB 5.2,
