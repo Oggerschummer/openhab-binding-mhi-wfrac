@@ -7,9 +7,17 @@
 		<instruction-set targetVersion="1">
 			<add-channel id="compressor-demand">
 				<type>mhi-wfrac:compressor-demand</type>
+				<tags>
+					<tag>Status</tag>
+					<tag>Power</tag>
+				</tags>
 			</add-channel>
 			<add-channel id="defrost">
 				<type>mhi-wfrac:defrost</type>
+				<tags>
+					<tag>Status</tag>
+					<tag>Heating</tag>
+				</tags>
 			</add-channel>
 		</instruction-set>
 	</thing-type>
