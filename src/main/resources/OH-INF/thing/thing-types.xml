@@ -21,7 +21,12 @@
 			<channel id="outdoor-temperature" typeId="outdoor-temperature"/>
 			<channel id="energy-run" typeId="energy-run"/>
 			<channel id="error-code" typeId="error-code"/>
+			<channel id="compressor-demand" typeId="compressor-demand"/>
+			<channel id="defrost" typeId="defrost"/>
 		</channels>
+		<properties>
+			<property name="thingTypeVersion">1</property>
+		</properties>
 		<representation-property>macAddress</representation-property>
 		<config-description>
 			<parameter name="host" type="text" required="true">
@@ -228,6 +233,30 @@
 		<category>Error</category>
 		<tags>
 			<tag>Status</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="compressor-demand">
+		<item-type>Switch</item-type>
+		<label>Compressor Demand</label>
+		<description>ON while this indoor unit calls for the compressor, OFF while it is on but idle (setpoint reached)</description>
+		<category>Climate</category>
+		<tags>
+			<tag>Status</tag>
+			<tag>Power</tag>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="defrost">
+		<item-type>Switch</item-type>
+		<label>Defrost</label>
+		<description>ON while the outdoor unit defrosts its coil (heating pauses)</description>
+		<category>Climate</category>
+		<tags>
+			<tag>Status</tag>
+			<tag>Heating</tag>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>

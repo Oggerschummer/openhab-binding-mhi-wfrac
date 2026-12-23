@@ -1,0 +1,21 @@
+// Example items for one indoor unit, with semantic tags.
+// Replace 348e89xxxxxx with the MAC address used as thing ID.
+//
+// Bedroom_AC_Mode is linked to "mode" (not "hvac-mode"): it keeps the selected mode while
+// the unit is off, and power is switched with Bedroom_AC_Power only.
+
+Group               Bedroom_AC                  "Bedroom Air Conditioner"                                   ["AirConditioner"]
+
+Switch              Bedroom_AC_Power            "Bedroom AC"                                (Bedroom_AC)    ["Switch", "Power"]          { channel="mhi-wfrac:aircon:348e89xxxxxx:power" }
+String              Bedroom_AC_Mode             "Bedroom AC Mode"                           (Bedroom_AC)    ["Control", "Mode"]          { channel="mhi-wfrac:aircon:348e89xxxxxx:mode" }
+Number:Temperature  Bedroom_AC_Setpoint         "Bedroom AC Setpoint [%.1f %unit%]"         (Bedroom_AC)    ["Setpoint", "Temperature"]  { channel="mhi-wfrac:aircon:348e89xxxxxx:target-temperature" }
+String              Bedroom_AC_Fan              "Bedroom AC Fan"                            (Bedroom_AC)    ["Control", "Airflow"]       { channel="mhi-wfrac:aircon:348e89xxxxxx:fan" }
+String              Bedroom_AC_Vane_Vertical    "Bedroom AC Vane Up/Down"                   (Bedroom_AC)    ["Control", "Airflow"]       { channel="mhi-wfrac:aircon:348e89xxxxxx:vane-vertical" }
+String              Bedroom_AC_Vane_Horizontal  "Bedroom AC Vane Left/Right"                (Bedroom_AC)    ["Control", "Airflow"]       { channel="mhi-wfrac:aircon:348e89xxxxxx:vane-horizontal" }
+Switch              Bedroom_AC_Auto_3D          "Bedroom AC 3D Auto"                        (Bedroom_AC)    ["Switch", "Airflow"]        { channel="mhi-wfrac:aircon:348e89xxxxxx:auto-3d" }
+Number:Temperature  Bedroom_AC_Temperature      "Bedroom AC Unit Temperature [%.1f %unit%]" (Bedroom_AC)    ["Measurement", "Temperature"] { channel="mhi-wfrac:aircon:348e89xxxxxx:indoor-temperature" }
+Number:Temperature  Bedroom_AC_Outdoor          "Bedroom AC Outdoor Temperature [%.1f %unit%]" (Bedroom_AC) ["Measurement", "Temperature"] { channel="mhi-wfrac:aircon:348e89xxxxxx:outdoor-temperature" }
+Number:Energy       Bedroom_AC_Energy_Run       "Bedroom AC Energy Run [%.2f %unit%]"       (Bedroom_AC)    ["Measurement", "Energy"]    { channel="mhi-wfrac:aircon:348e89xxxxxx:energy-run" }
+String              Bedroom_AC_Error            "Bedroom AC Error"                          (Bedroom_AC)    ["Status"]                   { channel="mhi-wfrac:aircon:348e89xxxxxx:error-code" }
+Switch              Bedroom_AC_Compressor       "Bedroom AC Compressor Demand"              (Bedroom_AC)    ["Status", "Power"]          { channel="mhi-wfrac:aircon:348e89xxxxxx:compressor-demand" }
+Switch              Bedroom_AC_Defrost          "Bedroom AC Defrost"                        (Bedroom_AC)    ["Status", "Heating"]        { channel="mhi-wfrac:aircon:348e89xxxxxx:defrost" }

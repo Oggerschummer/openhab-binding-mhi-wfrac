@@ -14,8 +14,8 @@ Controls Mitsubishi Heavy Industries air conditioners with the WF-RAC Wi-Fi modu
 
 ## Download
 
-**[⬇ Download the binding jar 2.0.1](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/download/mhi-wfrac-2.0.1/org.openhab.binding.mhiwfrac-2.0.1.jar)**
-– [release notes](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/tag/mhi-wfrac-2.0.1) · [all releases](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases). No GitHub account needed.
+**[⬇ Download the binding jar 2.1.0](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/download/mhi-wfrac-2.1.0/org.openhab.binding.mhiwfrac-2.1.0.jar)**
+– [release notes](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases/tag/mhi-wfrac-2.1.0) · [all releases](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/releases). No GitHub account needed.
 
 Development builds (before a release, GitHub login needed): newest successful run under
 [Actions → build](https://github.com/Oggerschummer/openhab-binding-mhi-wfrac/actions/workflows/build.yml),
@@ -30,7 +30,8 @@ no *Energy Total*): read [Updating from 1.x](#updating-from-1x) before replacing
    ([Development](docs/development.md#building)).
 2. Copy it into openHAB's `addons` folder (Docker: the volume at `/openhab/addons`).
    openHAB loads it by itself.
-3. To update, replace the jar. Keep only one version in `addons`.
+3. To update, replace the jar. Keep only one version in `addons`. From 2.0.x nothing else is
+   needed: existing things get the new channels of a later version automatically.
 
 ## First setup
 
@@ -83,8 +84,11 @@ openHAB's storage, not in the thing. It is removed when the thing is deleted.
 | Outdoor Temp `outdoor-temperature` | Number:Temperature | read only |
 | Energy Run `energy-run` | Number:Energy | since the unit was last switched on (advanced, read only) |
 | Error `error-code` | String | `00` = OK, otherwise `E…` / `M…` (read only) |
+| Compressor Demand `compressor-demand` | Switch | `ON` while this unit calls for the compressor, `OFF` while it is on but idle (read only) |
+| Defrost `defrost` | Switch | `ON` while the outdoor unit defrosts its coil; heating pauses meanwhile (read only) |
 
 On a multi-split every running indoor unit reports the energy of the whole outdoor unit.
+*Compressor Demand* is reported per indoor unit: the shared compressor may still run for another unit while it is `OFF`.
 
 For troubleshooting, set the logger `org.openhab.binding.mhiwfrac` to `TRACE`: every update is
 then logged with the module's answer, the decoded state and the last command
@@ -98,6 +102,64 @@ Thing mhi-wfrac:aircon:348e89xxxxxx "Klima Wohnen" [ host="192.168.xxx.xxx" ]
 
 Use the module's MAC address (12 hex digits, lower case, no colons) as thing ID: then a new IP
 address announced by the module updates the thing, as for things added from the inbox.
+
+## Full example
+
+The folder [`docs/examples`](docs/examples) holds a complete setup for one indoor unit:
+
+| File | Content |
+|---|---|
+| [`mhi-wfrac.things`](docs/examples/mhi-wfrac.things) | the thing (skip it if you add things from the inbox) |
+| [`mhi-wfrac.items`](docs/examples/mhi-wfrac.items) | an equipment group with all channels, semantic tags included |
+| [`mhi-wfrac-ac-tile.yaml`](docs/examples/mhi-wfrac-ac-tile.yaml) | a tile widget for the Main UI |
+
+![AC tile, light theme](docs/examples/ac-tile-light.png)
+![AC tile, dark theme](docs/examples/ac-tile-dark.png)
+
+The tile shows the setpoint and the room temperature, a power switch, a setpoint slider, the five
+modes and buttons for fan speed and vanes. While the unit is off, the controls are dimmed and the
+selected mode stays marked, so you see what the unit will do when switched on. Small icons appear
+only when active: the compressor is running (flame when heating, snowflake otherwise) or the
+outdoor unit is defrosting.
+
+To use it:
+
+1. Copy the two text files to `conf/things` and `conf/items` and replace the MAC address and IP
+   address, or create the same items in the UI.
+2. In the Main UI open **Developer Tools → Widgets**, create a widget, replace its YAML with the
+   content of `mhi-wfrac-ac-tile.yaml` and save.
+3. Add the widget to a page and select the items. In a page's YAML a column looks like this:
+
+```yaml
+- component: oh-grid-col
+  config:
+    width: "100"
+    medium: "50"
+  slots:
+    default:
+      - component: widget:mhi_wfrac_ac_tile
+        config:
+          title: Bedroom
+          power_item: Bedroom_AC_Power
+          mode_item: Bedroom_AC_Mode
+          setpoint_item: Bedroom_AC_Setpoint
+          temp_item: Bedroom_AC_Temperature
+          fan_item: Bedroom_AC_Fan
+          vane_v_item: Bedroom_AC_Vane_Vertical
+          vane_h_item: Bedroom_AC_Vane_Horizontal
+          demand_item: Bedroom_AC_Compressor
+          defrost_item: Bedroom_AC_Defrost
+```
+
+Notes:
+
+- The widget is an example to start from: texts, colours and layout are meant to be adapted.
+- Link the mode item to the `mode` channel (not `hvac-mode`): the tile shows the selected mode also
+  while the unit is off; power is switched with the power item.
+- The slider covers 18–30 °C in 0.5 °C steps. On a system that shows temperatures in °F, change
+  `min`, `max` and `step` of the `oh-slider` in the YAML (for example 64, 86 and 1); see also
+  [Known limitations](#known-limitations).
+- The icons come from [Iconify](https://iconify.design) and need internet access in the browser.
 
 ## Updating from 1.x
 
@@ -128,7 +190,7 @@ address announced by the module updates the thing, as for things added from the 
 
 1. **With 1.x still installed**, delete the air conditioner things, then the bridge. Each unit then
    removes the binding's registration (on firmware with account management V1).
-2. Replace the jar with 2.0.1.
+2. Replace the jar with the current version.
 3. Add the units from the inbox (`WF-RAC Air Conditioner (<MAC address>)`).
 4. Link your items to the new things. The channel IDs are the same; only the thing part of the
    channel UID changes, from `mhi-wfrac:aircon:<bridge>:<mac>` to `mhi-wfrac:aircon:<mac>`.
@@ -170,6 +232,11 @@ delete the thing and add it again from the inbox: item links stay.
   and brings its announcements back. Alternatively, add the thing by hand with the MAC address
   as thing ID and the IP address as *Host*; a fixed IP address for each module (DHCP
   reservation) avoids the address problem.
+- The module works in °C only (setpoint in 0.5 °C steps from 18 to 30 °C). openHAB converts
+  values and commands to and from °F, and on a system that shows temperatures in °F the binding
+  gives the setpoint limits as 64–86 °F in steps of 1. Only an item whose own unit differs from
+  the system's (for example a °C item on a °F system) needs its state description adjusted by
+  hand. Commands are always rounded to the nearest 0.5 °C and limited to 18–30 °C.
 
 ## Acknowledgements
 
