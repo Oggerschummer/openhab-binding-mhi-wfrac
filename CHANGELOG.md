@@ -2,7 +2,7 @@
 
 Versioning: `MAJOR.MINOR.PATCH`.
 
-## 2.1.0 – unreleased
+## 2.1.0 – 2026-12-23
 
 New channels, read from the normal status poll (no extra request to the unit). Runs on openHAB 5.2,
 like 2.0.x; existing things get the new channels automatically after the update.
